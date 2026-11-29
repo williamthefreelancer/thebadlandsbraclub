@@ -3,10 +3,10 @@
 # Triggers on push to main and manual workflow_dispatch.
 #
 # Required GitHub secrets (Settings → Secrets and variables → Actions):
-#   DH_SSH_KEY   Private SSH key (public key in DreamHost ~/.ssh/authorized_keys)
-#   DH_SSH_USER  DreamHost shell username
-#   DH_SSH_HOST  DreamHost server hostname (e.g. pdx1.dreamhost.com) — not the domain
-#   DH_WEB_ROOT  Absolute web root (e.g. /home/USER/badlandsbra.com)
+#   DH_SSH_USER      DreamHost shell username (badlands_bra)
+#   DH_SSH_HOST      DreamHost hostname (vps72256.dreamhostps.com)
+#   DH_WEB_ROOT      Absolute web root (e.g. /home/badlands_bra/badlandsbra.com)
+#   DH_SSH_PASSWORD  OR DH_SSH_KEY (password preferred if no deploy key yet)
 #
 # Optional:
 #   DH_SSH_PORT  SSH port (default 22)
@@ -46,55 +46,70 @@ jobs:
       - name: Verify DreamHost secrets
         env:
           DH_SSH_KEY: ${{ secrets.DH_SSH_KEY }}
+          DH_SSH_PASSWORD: ${{ secrets.DH_SSH_PASSWORD }}
           DH_SSH_USER: ${{ secrets.DH_SSH_USER }}
           DH_SSH_HOST: ${{ secrets.DH_SSH_HOST }}
           DH_WEB_ROOT: ${{ secrets.DH_WEB_ROOT }}
         run: |
           set -euo pipefail
           missing=()
-          [ -z "${DH_SSH_KEY:-}" ] && missing+=(DH_SSH_KEY)
           [ -z "${DH_SSH_USER:-}" ] && missing+=(DH_SSH_USER)
           [ -z "${DH_SSH_HOST:-}" ] && missing+=(DH_SSH_HOST)
           [ -z "${DH_WEB_ROOT:-}" ] && missing+=(DH_WEB_ROOT)
+          if [ -z "${DH_SSH_KEY:-}" ] && [ -z "${DH_SSH_PASSWORD:-}" ]; then
+            missing+=(DH_SSH_KEY_or_DH_SSH_PASSWORD)
+          fi
           if [ ${#missing[@]} -gt 0 ]; then
             echo "::error::Missing repository secrets: ${missing[*]}"
-            echo "::error::Add them under Settings → Secrets and variables → Actions."
             exit 1
           fi
           echo "All required DreamHost secrets are present."
 
-      - name: Install SSH key
+      - name: Install sshpass
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq sshpass
+
+      - name: Configure SSH auth
         env:
           DH_SSH_KEY: ${{ secrets.DH_SSH_KEY }}
           DH_SSH_HOST: ${{ secrets.DH_SSH_HOST }}
         run: |
           set -euo pipefail
           mkdir -p ~/.ssh
-          echo "$DH_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
+          chmod 700 ~/.ssh
           ssh-keyscan -H "$DH_SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+          if [ -n "${DH_SSH_KEY:-}" ]; then
+            echo "$DH_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+            chmod 600 ~/.ssh/deploy_key
+            echo "AUTH_MODE=key" >> "$GITHUB_ENV"
+          else
+            echo "AUTH_MODE=password" >> "$GITHUB_ENV"
+          fi
 
       - name: Test SSH connectivity
         env:
           DH_SSH_USER: ${{ secrets.DH_SSH_USER }}
           DH_SSH_HOST: ${{ secrets.DH_SSH_HOST }}
           DH_SSH_PORT: ${{ secrets.DH_SSH_PORT }}
+          SSHPASS: ${{ secrets.DH_SSH_PASSWORD }}
         run: |
           set -euo pipefail
           PORT="${DH_SSH_PORT:-22}"
-          ssh -i ~/.ssh/deploy_key \
-            -p "$PORT" \
-            -o IdentitiesOnly=yes \
-            -o StrictHostKeyChecking=accept-new \
-            -o ConnectTimeout=30 \
-            "${DH_SSH_USER}@${DH_SSH_HOST}" "echo SSH_OK"
+          if [ "${AUTH_MODE}" = "key" ]; then
+            ssh -i ~/.ssh/deploy_key -p "$PORT" -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new \
+              -o ConnectTimeout=30 "${DH_SSH_USER}@${DH_SSH_HOST}" "echo SSH_OK && pwd && ls -la"
+          else
+            sshpass -e ssh -p "$PORT" -o StrictHostKeyChecking=accept-new -o PreferredAuthentications=password \
+              -o PubkeyAuthentication=no -o ConnectTimeout=30 \
+              "${DH_SSH_USER}@${DH_SSH_HOST}" "echo SSH_OK && pwd && ls -la"
+          fi
 
-      - name: Deploy theme & site files with rsync
+      - name: Deploy site files with rsync
         env:
           DH_SSH_USER: ${{ secrets.DH_SSH_USER }}
           DH_SSH_HOST: ${{ secrets.DH_SSH_HOST }}
           DH_WEB_ROOT: ${{ secrets.DH_WEB_ROOT }}
           DH_SSH_PORT: ${{ secrets.DH_SSH_PORT }}
+          SSHPASS: ${{ secrets.DH_SSH_PASSWORD }}
           DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
         run: |
           set -euo pipefail
@@ -105,7 +120,12 @@ jobs:
             echo "Dry run enabled — no live changes."
           fi
 
-          # Preserve DreamHost runtime paths (config, uploads, caches, backups).
+          if [ "${AUTH_MODE}" = "key" ]; then
+            RSH="ssh -i ~/.ssh/deploy_key -p ${PORT} -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          else
+            RSH="sshpass -e ssh -p ${PORT} -o StrictHostKeyChecking=accept-new -o PreferredAuthentications=password -o PubkeyAuthentication=no"
+          fi
+
           rsync "${RSYNC_FLAGS[@]}" \
             --exclude='.git/' \
             --exclude='.github/' \
@@ -121,7 +141,7 @@ jobs:
             --exclude='wp-cli.phar' \
             --exclude='node_modules/' \
             --exclude='*.log' \
-            -e "ssh -i ~/.ssh/deploy_key -p ${PORT} -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new" \
+            -e "$RSH" \
             ./ "${DH_SSH_USER}@${DH_SSH_HOST}:${DH_WEB_ROOT}/"
 
       - name: Smoke test
