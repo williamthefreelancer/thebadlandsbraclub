@@ -1,18 +1,9 @@
 # Deploy Badlands Bra → DreamHost (badlandsbra.com) via rsync/SSH
 #
-# Triggers on push to main and manual workflow_dispatch.
-#
-# Required GitHub secrets (Settings → Secrets and variables → Actions):
-#   DH_SSH_USER      DreamHost shell username (badlands_bra)
-#   DH_SSH_HOST      DreamHost hostname (vps72256.dreamhostps.com)
-#   DH_WEB_ROOT      Absolute web root (e.g. /home/badlands_bra/badlandsbra.com)
-#   DH_SSH_PASSWORD  OR DH_SSH_KEY (password preferred if no deploy key yet)
-#
-# Optional:
-#   DH_SSH_PORT  SSH port (default 22)
-#   DH_SITE_URL  Smoke-test URL (default https://www.badlandsbra.com)
-#
-# Prerequisite: DreamHost user must have Shell access (not SFTP-only).
+# Required secrets:
+#   DH_SSH_USER, DH_SSH_HOST, DH_WEB_ROOT
+#   DH_SSH_PASSWORD and/or DH_SSH_KEY
+# Optional: DH_SSH_PORT, DH_SITE_URL
 
 name: Deploy to DreamHost
 
@@ -36,6 +27,7 @@ jobs:
   deploy:
     name: Deploy badlandsbra.com
     runs-on: ubuntu-latest
+    timeout-minutes: 45
 
     steps:
       - name: Checkout
@@ -63,7 +55,7 @@ jobs:
             echo "::error::Missing repository secrets: ${missing[*]}"
             exit 1
           fi
-          echo "All required DreamHost secrets are present."
+          echo "Secrets OK."
 
       - name: Install sshpass
         run: sudo apt-get update -qq && sudo apt-get install -y -qq sshpass
@@ -77,55 +69,63 @@ jobs:
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
           ssh-keyscan -H "$DH_SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+          PORT_PLACEHOLDER="${{ secrets.DH_SSH_PORT }}"
+          PORT="${PORT_PLACEHOLDER:-22}"
+          {
+            echo "Host dreamhost"
+            echo "  HostName ${{ secrets.DH_SSH_HOST }}"
+            echo "  User ${{ secrets.DH_SSH_USER }}"
+            echo "  Port ${PORT}"
+            echo "  StrictHostKeyChecking accept-new"
+            echo "  ServerAliveInterval 30"
+            echo "  ServerAliveCountMax 10"
+            echo "  TCPKeepAlive yes"
+            echo "  ConnectTimeout 30"
+          } > ~/.ssh/config
           if [ -n "${DH_SSH_KEY:-}" ]; then
             echo "$DH_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
             chmod 600 ~/.ssh/deploy_key
+            {
+              echo "  IdentityFile ~/.ssh/deploy_key"
+              echo "  IdentitiesOnly yes"
+            } >> ~/.ssh/config
             echo "AUTH_MODE=key" >> "$GITHUB_ENV"
+            printf '%s\n' '#!/bin/bash' 'exec ssh -F ~/.ssh/config "$@"' > ~/ssh-wrap
           else
+            {
+              echo "  PreferredAuthentications password"
+              echo "  PubkeyAuthentication no"
+            } >> ~/.ssh/config
             echo "AUTH_MODE=password" >> "$GITHUB_ENV"
+            printf '%s\n' '#!/bin/bash' 'exec sshpass -e ssh -F ~/.ssh/config "$@"' > ~/ssh-wrap
           fi
+          chmod 600 ~/.ssh/config
+          chmod +x ~/ssh-wrap
 
-      - name: Test SSH connectivity
+      - name: Probe remote paths
         env:
-          DH_SSH_USER: ${{ secrets.DH_SSH_USER }}
-          DH_SSH_HOST: ${{ secrets.DH_SSH_HOST }}
-          DH_SSH_PORT: ${{ secrets.DH_SSH_PORT }}
           SSHPASS: ${{ secrets.DH_SSH_PASSWORD }}
+          DH_WEB_ROOT: ${{ secrets.DH_WEB_ROOT }}
         run: |
           set -euo pipefail
-          PORT="${DH_SSH_PORT:-22}"
-          if [ "${AUTH_MODE}" = "key" ]; then
-            ssh -i ~/.ssh/deploy_key -p "$PORT" -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new \
-              -o ConnectTimeout=30 "${DH_SSH_USER}@${DH_SSH_HOST}" "echo SSH_OK && pwd && ls -la"
-          else
-            sshpass -e ssh -p "$PORT" -o StrictHostKeyChecking=accept-new -o PreferredAuthentications=password \
-              -o PubkeyAuthentication=no -o ConnectTimeout=30 \
-              "${DH_SSH_USER}@${DH_SSH_HOST}" "echo SSH_OK && pwd && ls -la"
-          fi
+          ~/ssh-wrap dreamhost 'echo SSH_OK; echo HOME=$HOME; pwd; command -v rsync; ls -la "$HOME"; ls -ld "$HOME/badlandsbra.com" "$HOME/www.badlandsbra.com" "$HOME/badlandsbra.com/public" 2>/dev/null || true; mkdir -p "'"$DH_WEB_ROOT"'"; ls -ld "'"$DH_WEB_ROOT"'"; df -h "'"$DH_WEB_ROOT"'"'
 
-      - name: Deploy site files with rsync
+      - name: Deploy with rsync
         env:
-          DH_SSH_USER: ${{ secrets.DH_SSH_USER }}
-          DH_SSH_HOST: ${{ secrets.DH_SSH_HOST }}
-          DH_WEB_ROOT: ${{ secrets.DH_WEB_ROOT }}
-          DH_SSH_PORT: ${{ secrets.DH_SSH_PORT }}
           SSHPASS: ${{ secrets.DH_SSH_PASSWORD }}
+          DH_WEB_ROOT: ${{ secrets.DH_WEB_ROOT }}
           DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
         run: |
           set -euo pipefail
-          PORT="${DH_SSH_PORT:-22}"
-          RSYNC_FLAGS=(-avz --delete)
+          RSYNC_FLAGS=(-avz --partial --timeout=120)
+          # Avoid wiping unmanaged DreamHost files on first large sync.
+          # Use --delete only for the custom theme path below.
           if [ "$DRY_RUN" = "true" ]; then
             RSYNC_FLAGS+=(--dry-run)
-            echo "Dry run enabled — no live changes."
+            echo "Dry run enabled."
           fi
 
-          if [ "${AUTH_MODE}" = "key" ]; then
-            RSH="ssh -i ~/.ssh/deploy_key -p ${PORT} -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
-          else
-            RSH="sshpass -e ssh -p ${PORT} -o StrictHostKeyChecking=accept-new -o PreferredAuthentications=password -o PubkeyAuthentication=no"
-          fi
-
+          echo "Syncing WordPress core + theme (preserving remote config/uploads)..."
           rsync "${RSYNC_FLAGS[@]}" \
             --exclude='.git/' \
             --exclude='.github/' \
@@ -138,11 +138,17 @@ jobs:
             --exclude='wp-content/wpvividbackups/' \
             --exclude='wp-content/wpvivid_staging/' \
             --exclude='wp-content/wpvivid_uploads/' \
+            --exclude='wp-content/plugins/wpvivid-backuprestore/' \
             --exclude='wp-cli.phar' \
             --exclude='node_modules/' \
             --exclude='*.log' \
-            -e "$RSH" \
-            ./ "${DH_SSH_USER}@${DH_SSH_HOST}:${DH_WEB_ROOT}/"
+            -e ~/ssh-wrap \
+            ./ "dreamhost:${DH_WEB_ROOT}/"
+
+          echo "Syncing theme with --delete for clean theme updates..."
+          rsync "${RSYNC_FLAGS[@]}" --delete \
+            -e ~/ssh-wrap \
+            ./wp-content/themes/badlands-bra/ "dreamhost:${DH_WEB_ROOT}/wp-content/themes/badlands-bra/"
 
       - name: Smoke test
         if: ${{ (github.event.inputs.dry_run || 'false') != 'true' }}
