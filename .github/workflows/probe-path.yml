@@ -20,25 +20,7 @@ jobs:
           set -euo pipefail
           mkdir -p ~/.ssh
           ssh-keyscan -H "$DH_SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
-          sshpass -e ssh -T -o StrictHostKeyChecking=accept-new "${DH_SSH_USER}@${DH_SSH_HOST}" 'bash -s' <<EOF
-          set -e
-          echo MARK_START
-          echo REL_HOME_LISTING
-          ls -la "\$HOME" | awk '{print \$1, \$NF}'
-          echo REL_WP_CONFIGS
-          (cd "\$HOME" && find . -maxdepth 4 -name wp-config.php 2>/dev/null | sed 's#^\./##') || true
-          echo REL_THEMES
-          (cd "\$HOME" && find . -maxdepth 6 -type d -name badlands-bra 2>/dev/null | sed 's#^\./##') || true
-          echo CHECK_SECRET_ROOT
-          if [ -f "${DH_WEB_ROOT}/wp-config.php" ]; then echo SECRET_ROOT_HAS_WP_CONFIG; else echo SECRET_ROOT_NO_WP_CONFIG; fi
-          if [ -f "${DH_WEB_ROOT}/wp-content/themes/badlands-bra/page-templates/template-apply.php" ]; then
-            if grep -q bb-steps "${DH_WEB_ROOT}/wp-content/themes/badlands-bra/page-templates/template-apply.php"; then
-              echo SECRET_ROOT_HAS_NEW_APPLY
-            else
-              echo SECRET_ROOT_HAS_OLD_APPLY
-            fi
-          else
-            echo SECRET_ROOT_NO_APPLY_TEMPLATE
-          fi
-          echo MARK_END
-          EOF
+          # Avoid fragile heredocs; run a compact remote one-liner.
+          sshpass -e ssh -T -o StrictHostKeyChecking=accept-new \
+            "${DH_SSH_USER}@${DH_SSH_HOST}" \
+            'echo MARK_START; ls "$HOME"; echo WP_CONFIGS; find "$HOME" -maxdepth 4 -name wp-config.php 2>/dev/null | sed "s|$HOME/||g"; echo THEMES; find "$HOME" -maxdepth 6 -type d -name badlands-bra 2>/dev/null | sed "s|$HOME/||g"; echo MARK_END'
