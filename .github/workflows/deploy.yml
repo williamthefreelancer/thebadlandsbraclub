@@ -82,7 +82,6 @@ jobs:
             echo "  ServerAliveCountMax 10"
             echo "  TCPKeepAlive yes"
             echo "  ConnectTimeout 30"
-            echo "  RequestTTY no"
           } > ~/.ssh/config
 
           if [ -n "${DH_SSH_KEY:-}" ]; then
@@ -92,24 +91,26 @@ jobs:
               echo "  IdentityFile ~/.ssh/deploy_key"
               echo "  IdentitiesOnly yes"
             } >> ~/.ssh/config
-            printf '%s\n' '#!/bin/bash' 'exec ssh -T -F ~/.ssh/config dreamhost "$@"' > ~/dh-ssh
+            printf '%s\n' '#!/bin/bash' 'exec ssh -T -F ~/.ssh/config "$@"' > ~/dh-ssh
+            printf '%s\n' '#!/bin/bash' 'exec scp -F ~/.ssh/config "$@"' > ~/dh-scp
           else
             {
               echo "  PreferredAuthentications password"
               echo "  PubkeyAuthentication no"
             } >> ~/.ssh/config
-            printf '%s\n' '#!/bin/bash' 'exec sshpass -e ssh -T -F ~/.ssh/config dreamhost "$@"' > ~/dh-ssh
+            printf '%s\n' '#!/bin/bash' 'exec sshpass -e ssh -T -F ~/.ssh/config "$@"' > ~/dh-ssh
+            printf '%s\n' '#!/bin/bash' 'exec sshpass -e scp -o StrictHostKeyChecking=accept-new -F ~/.ssh/config "$@"' > ~/dh-scp
           fi
           chmod 600 ~/.ssh/config
-          chmod +x ~/dh-ssh
+          chmod +x ~/dh-ssh ~/dh-scp
 
-      - name: Probe remote
+      - name: Probe remote writable theme path
         env:
           SSHPASS: ${{ secrets.DH_SSH_PASSWORD }}
           DH_WEB_ROOT: ${{ secrets.DH_WEB_ROOT }}
         run: |
           set -euo pipefail
-          ~/dh-ssh "echo SSH_OK; echo HOME=\$HOME; mkdir -p '${DH_WEB_ROOT}/wp-content/themes'; ls -ld '${DH_WEB_ROOT}' '${DH_WEB_ROOT}/wp-content' '${DH_WEB_ROOT}/wp-content/themes' 2>&1 | sed 's|$HOME|~|g'"
+          ~/dh-ssh dreamhost "set -e; echo SSH_OK; mkdir -p \"${DH_WEB_ROOT}/wp-content/themes/badlands-bra\"; test -d \"${DH_WEB_ROOT}/wp-content\"; test -w \"${DH_WEB_ROOT}/wp-content/themes\"; echo WRITE_OK; if [ -f \"${DH_WEB_ROOT}/wp-config.php\" ]; then echo WP_CONFIG_OK; else echo WP_CONFIG_MISSING; fi"
 
       - name: Pack and upload theme
         env:
@@ -131,10 +132,8 @@ jobs:
           tar -C "$THEME_SRC" -czf "$STAGE/theme.tgz" .
           ls -lh "$STAGE/theme.tgz"
 
-          # Stream tarball over SSH (more reliable than rsync on this host).
-          ~/dh-ssh "mkdir -p '${DH_WEB_ROOT}/wp-content/themes/badlands-bra' && tar -xzf - -C '${DH_WEB_ROOT}/wp-content/themes/badlands-bra'" < "$STAGE/theme.tgz"
-
-          ~/dh-ssh "find '${DH_WEB_ROOT}/wp-content/themes/badlands-bra' -type f | wc -l; ls -la '${DH_WEB_ROOT}/wp-content/themes/badlands-bra'"
+          ~/dh-scp "$STAGE/theme.tgz" "dreamhost:/tmp/badlands-bra-theme.tgz"
+          ~/dh-ssh dreamhost "set -e; mkdir -p \"${DH_WEB_ROOT}/wp-content/themes/badlands-bra\"; tar -xzf /tmp/badlands-bra-theme.tgz -C \"${DH_WEB_ROOT}/wp-content/themes/badlands-bra\"; rm -f /tmp/badlands-bra-theme.tgz; test -f \"${DH_WEB_ROOT}/wp-content/themes/badlands-bra/style.css\"; test -f \"${DH_WEB_ROOT}/wp-content/themes/badlands-bra/page-templates/template-apply.php\"; COUNT=\$(find \"${DH_WEB_ROOT}/wp-content/themes/badlands-bra\" -type f | wc -l); echo THEME_OK; echo THEME_FILES=\$COUNT"
 
       - name: Smoke test
         if: ${{ (github.event.inputs.dry_run || 'false') != 'true' }}
