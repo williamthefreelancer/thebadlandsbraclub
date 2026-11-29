@@ -1,0 +1,140 @@
+# Deploy Badlands Bra → DreamHost (badlandsbra.com) via rsync/SSH
+#
+# Triggers on push to main and manual workflow_dispatch.
+#
+# Required GitHub secrets (Settings → Secrets and variables → Actions):
+#   DH_SSH_KEY   Private SSH key (public key in DreamHost ~/.ssh/authorized_keys)
+#   DH_SSH_USER  DreamHost shell username
+#   DH_SSH_HOST  DreamHost server hostname (e.g. pdx1.dreamhost.com) — not the domain
+#   DH_WEB_ROOT  Absolute web root (e.g. /home/USER/badlandsbra.com)
+#
+# Optional:
+#   DH_SSH_PORT  SSH port (default 22)
+#   DH_SITE_URL  Smoke-test URL (default https://www.badlandsbra.com)
+#
+# Prerequisite: DreamHost user must have Shell access (not SFTP-only).
+
+name: Deploy to DreamHost
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "rsync dry-run only (no live changes)"
+        required: false
+        default: "false"
+        type: choice
+        options: ["false", "true"]
+
+concurrency:
+  group: deploy-dreamhost
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy badlandsbra.com
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Verify DreamHost secrets
+        env:
+          DH_SSH_KEY: ${{ secrets.DH_SSH_KEY }}
+          DH_SSH_USER: ${{ secrets.DH_SSH_USER }}
+          DH_SSH_HOST: ${{ secrets.DH_SSH_HOST }}
+          DH_WEB_ROOT: ${{ secrets.DH_WEB_ROOT }}
+        run: |
+          set -euo pipefail
+          missing=()
+          [ -z "${DH_SSH_KEY:-}" ] && missing+=(DH_SSH_KEY)
+          [ -z "${DH_SSH_USER:-}" ] && missing+=(DH_SSH_USER)
+          [ -z "${DH_SSH_HOST:-}" ] && missing+=(DH_SSH_HOST)
+          [ -z "${DH_WEB_ROOT:-}" ] && missing+=(DH_WEB_ROOT)
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::error::Missing repository secrets: ${missing[*]}"
+            echo "::error::Add them under Settings → Secrets and variables → Actions."
+            exit 1
+          fi
+          echo "All required DreamHost secrets are present."
+
+      - name: Install SSH key
+        env:
+          DH_SSH_KEY: ${{ secrets.DH_SSH_KEY }}
+          DH_SSH_HOST: ${{ secrets.DH_SSH_HOST }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          echo "$DH_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "$DH_SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Test SSH connectivity
+        env:
+          DH_SSH_USER: ${{ secrets.DH_SSH_USER }}
+          DH_SSH_HOST: ${{ secrets.DH_SSH_HOST }}
+          DH_SSH_PORT: ${{ secrets.DH_SSH_PORT }}
+        run: |
+          set -euo pipefail
+          PORT="${DH_SSH_PORT:-22}"
+          ssh -i ~/.ssh/deploy_key \
+            -p "$PORT" \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=accept-new \
+            -o ConnectTimeout=30 \
+            "${DH_SSH_USER}@${DH_SSH_HOST}" "echo SSH_OK"
+
+      - name: Deploy theme & site files with rsync
+        env:
+          DH_SSH_USER: ${{ secrets.DH_SSH_USER }}
+          DH_SSH_HOST: ${{ secrets.DH_SSH_HOST }}
+          DH_WEB_ROOT: ${{ secrets.DH_WEB_ROOT }}
+          DH_SSH_PORT: ${{ secrets.DH_SSH_PORT }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+        run: |
+          set -euo pipefail
+          PORT="${DH_SSH_PORT:-22}"
+          RSYNC_FLAGS=(-avz --delete)
+          if [ "$DRY_RUN" = "true" ]; then
+            RSYNC_FLAGS+=(--dry-run)
+            echo "Dry run enabled — no live changes."
+          fi
+
+          # Preserve DreamHost runtime paths (config, uploads, caches, backups).
+          rsync "${RSYNC_FLAGS[@]}" \
+            --exclude='.git/' \
+            --exclude='.github/' \
+            --exclude='.gitignore' \
+            --exclude='wp-config.php' \
+            --exclude='wp-content/uploads/' \
+            --exclude='wp-content/upgrade/' \
+            --exclude='wp-content/cache/' \
+            --exclude='wp-content/backup*/' \
+            --exclude='wp-content/wpvividbackups/' \
+            --exclude='wp-content/wpvivid_staging/' \
+            --exclude='wp-content/wpvivid_uploads/' \
+            --exclude='wp-cli.phar' \
+            --exclude='node_modules/' \
+            --exclude='*.log' \
+            -e "ssh -i ~/.ssh/deploy_key -p ${PORT} -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new" \
+            ./ "${DH_SSH_USER}@${DH_SSH_HOST}:${DH_WEB_ROOT}/"
+
+      - name: Smoke test
+        if: ${{ (github.event.inputs.dry_run || 'false') != 'true' }}
+        env:
+          DH_SITE_URL: ${{ secrets.DH_SITE_URL }}
+        run: |
+          set -euo pipefail
+          URL="${DH_SITE_URL:-https://www.badlandsbra.com}"
+          echo "Checking ${URL}/ ..."
+          code=$(curl -sS -o /dev/null -w "%{http_code}" -L --max-time 30 "$URL/" || true)
+          echo "HTTP ${code}"
+          case "$code" in
+            200|301|302) echo "Smoke test passed." ;;
+            *) echo "::warning::Unexpected status ${code} from ${URL}" ;;
+          esac

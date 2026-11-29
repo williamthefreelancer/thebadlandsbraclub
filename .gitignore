@@ -1,0 +1,34 @@
+# WordPress local / secrets — never push these
+wp-config.php
+wp-config-local.php
+.env
+.env.*
+
+# Dependencies & tooling
+node_modules/
+vendor/
+*.log
+.DS_Store
+Thumbs.db
+*.sql
+*.sql.gz
+wp-cli.phar
+
+# Uploads & generated media (keep on DreamHost)
+wp-content/uploads/
+wp-content/upgrade/
+wp-content/cache/
+wp-content/backup*/
+wp-content/backups/
+wp-content/wpvividbackups/
+wp-content/wpvivid_staging/
+wp-content/wpvivid_uploads/
+wp-content/ai1wm-backups/
+wp-content/updraft/
+
+# Debug / local
+debug.log
+.phpunit.result.cache
+.idea/
+.vscode/
+*.swp
