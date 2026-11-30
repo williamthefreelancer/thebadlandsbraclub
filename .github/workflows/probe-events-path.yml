@@ -1,0 +1,65 @@
+# Temporary probe — list DreamHost home paths for events company deploy setup.
+name: Probe events path
+
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Configure SSH
+        env:
+          DH_SSH_KEY: ${{ secrets.DH_SSH_KEY }}
+          DH_SSH_PASSWORD: ${{ secrets.DH_SSH_PASSWORD }}
+          DH_SSH_USER: ${{ secrets.DH_SSH_USER }}
+          DH_SSH_HOST: ${{ secrets.DH_SSH_HOST }}
+          DH_SSH_PORT: ${{ secrets.DH_SSH_PORT }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          ssh-keyscan -H "$DH_SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+          PORT="${DH_SSH_PORT:-22}"
+          {
+            echo "Host dreamhost"
+            echo "  HostName ${DH_SSH_HOST}"
+            echo "  User ${DH_SSH_USER}"
+            echo "  Port ${PORT}"
+            echo "  StrictHostKeyChecking accept-new"
+          } > ~/.ssh/config
+          if [ -n "${DH_SSH_KEY:-}" ]; then
+            echo "$DH_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+            chmod 600 ~/.ssh/deploy_key
+            {
+              echo "  IdentityFile ~/.ssh/deploy_key"
+              echo "  IdentitiesOnly yes"
+            } >> ~/.ssh/config
+            printf '%s\n' '#!/bin/bash' 'exec ssh -T -F ~/.ssh/config "$@"' > ~/dh-ssh
+          else
+            sudo apt-get update -qq && sudo apt-get install -y -qq sshpass
+            {
+              echo "  PreferredAuthentications password"
+              echo "  PubkeyAuthentication no"
+            } >> ~/.ssh/config
+            printf '%s\n' '#!/bin/bash' 'exec sshpass -e ssh -T -F ~/.ssh/config "$@"' > ~/dh-ssh
+          fi
+          chmod +x ~/dh-ssh
+
+      - name: List home and events paths
+        env:
+          SSHPASS: ${{ secrets.DH_SSH_PASSWORD }}
+        run: |
+          set -euo pipefail
+          ~/dh-ssh dreamhost 'set -e
+            echo WHOAMI=$(whoami)
+            echo HOME=$HOME
+            echo HOST=$(hostname)
+            echo "==== TOP ===="
+            ls -1 "$HOME"
+            echo "==== WP CONFIGS ===="
+            find "$HOME" -maxdepth 3 -name wp-config.php 2>/dev/null | sed "s|$HOME/||g"
+            echo "==== EVENTS DIRS ===="
+            find "$HOME" -maxdepth 2 -type d \( -iname "*events*" -o -iname "*ninety*" -o -iname "*xciv*" \) 2>/dev/null | sed "s|$HOME/||g"
+          '
