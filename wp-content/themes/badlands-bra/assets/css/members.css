@@ -844,9 +844,10 @@
 
 .bb-event-hero {
   position: relative;
-  min-height: 70svh;
+  min-height: 88svh;
   display: flex;
   align-items: flex-end;
+  overflow: hidden;
 }
 
 .bb-event-hero__media {
@@ -858,39 +859,204 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transform: scale(1.04);
+  animation: bb-event-ken 20s ease-out forwards;
 }
 
 .bb-event-hero__veil {
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    to top,
-    rgba(18, 16, 14, 0.96) 8%,
-    rgba(18, 16, 14, 0.45) 55%,
-    rgba(18, 16, 14, 0.25) 100%
-  );
+  background:
+    linear-gradient(
+      180deg,
+      rgba(18, 16, 14, 0.5) 0%,
+      rgba(18, 16, 14, 0.28) 36%,
+      rgba(18, 16, 14, 0.82) 72%,
+      rgba(18, 16, 14, 0.98) 100%
+    ),
+    linear-gradient(
+      95deg,
+      rgba(18, 16, 14, 0.7) 0%,
+      rgba(18, 16, 14, 0.32) 46%,
+      transparent 72%
+    );
 }
 
 .bb-event-hero__content {
   position: relative;
   z-index: 1;
-  padding: 2.5rem 1.5rem 2.75rem;
-  max-width: 40rem;
+  padding: 6.5rem 1.5rem 2.75rem;
+  max-width: 42rem;
+  animation: bb-event-rise 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (min-width: 768px) {
+  .bb-event-hero__content {
+    padding: 7.5rem 2.5rem 3.5rem;
+  }
+}
+
+.bb-event-hero__brand {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin: 0 0 1.15rem;
+  font-family: var(--bb-font-display);
+  font-weight: 800;
+  font-size: clamp(1.65rem, 4.2vw, 2.55rem);
+  letter-spacing: -0.03em;
+  line-height: 0.95;
+  color: var(--bb-bone);
+}
+
+.bb-event-hero__logo {
+  height: clamp(2.1rem, 5vw, 2.85rem);
+  width: auto;
+  flex-shrink: 0;
+  filter: brightness(0) invert(1);
+}
+
+.bb-event-hero__content .bb-dash-eyebrow {
+  margin-bottom: 0.55rem;
 }
 
 .bb-event-hero__content h1 {
   font-family: var(--bb-font-display);
-  font-size: clamp(2rem, 4vw, 3rem);
-  margin: 0 0 0.65rem;
-  line-height: 1.1;
+  font-size: clamp(2.15rem, 5vw, 3.35rem);
+  margin: 0 0 0.7rem;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.bb-event-hero__tagline {
+  margin: 0 0 1.15rem;
+  color: var(--bb-bone-muted);
+  font-size: 1.05rem;
+  line-height: 1.5;
+  max-width: 28rem;
+}
+
+.bb-event-hero__ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.35rem;
+}
+
+/* Compact countdown */
+
+.bb-countdown {
+  margin: 0 0 0.25rem;
+  max-width: 22rem;
+}
+
+.bb-countdown__label {
+  margin: 0 0 0.45rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--bb-brass-hot);
+  font-weight: 600;
+}
+
+.bb-countdown__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.bb-countdown__cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0.45rem 0.3rem 0.4rem;
+  border: 1px solid var(--bb-line);
+  background: rgba(18, 16, 14, 0.45);
+  backdrop-filter: blur(6px);
+}
+
+.bb-countdown__value {
+  font-family: var(--bb-font-display);
+  font-weight: 700;
+  font-size: 1.15rem;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: var(--bb-bone);
+  font-variant-numeric: tabular-nums;
+}
+
+.bb-countdown__unit {
+  margin-top: 0.28rem;
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--bb-bone-muted);
+}
+
+.bb-countdown__done {
+  margin: 0;
+  color: var(--bb-brass-hot);
+  font-size: 0.92rem;
+}
+
+.bb-countdown.is-live {
+  animation: bb-event-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: 0.12s;
+}
+
+/* Facts rail */
+
+.bb-event-facts {
+  border-top: 1px solid var(--bb-line);
+  border-bottom: 1px solid var(--bb-line);
+  background:
+    radial-gradient(ellipse 80% 120% at 10% 0%, rgba(184, 149, 108, 0.08), transparent 55%),
+    var(--bb-ink-soft);
+}
+
+.bb-event-facts__inner {
+  max-width: 68rem;
+  margin-inline: auto;
+  padding: 1.25rem 1.5rem;
+  display: grid;
+  gap: 1.1rem;
+}
+
+@media (min-width: 768px) {
+  .bb-event-facts__inner {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.75rem;
+    padding: 1.5rem 2.5rem;
+  }
+}
+
+.bb-event-fact {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.bb-event-fact__label {
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--bb-brass-hot);
+  font-weight: 600;
+}
+
+.bb-event-fact__value {
+  color: var(--bb-bone-muted);
+  font-size: 0.95rem;
+  line-height: 1.45;
 }
 
 .bb-event-body {
-  padding-top: 2rem;
-  padding-bottom: 4rem;
+  padding-top: 2.75rem;
+  padding-bottom: 4.5rem;
   display: flex;
   flex-direction: column;
-  gap: 1.15rem;
+  gap: 2.25rem;
 }
 
 .bb-event-body .bb-dash-grid {
@@ -899,6 +1065,93 @@
 
 .bb-event-body .bb-dash-panel {
   margin-top: 0;
+}
+
+.bb-event-block h2,
+.bb-event-split h2,
+.bb-event-rsvp h2 {
+  font-family: var(--bb-font-display);
+  font-size: clamp(1.35rem, 2.4vw, 1.75rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 0 0 0.85rem;
+  color: var(--bb-bone);
+}
+
+.bb-event-block .home-prose,
+.bb-event-split p {
+  color: var(--bb-bone-muted);
+  line-height: 1.6;
+  margin: 0;
+}
+
+.bb-event-split {
+  display: grid;
+  gap: 1.75rem;
+  padding-block: 0.25rem;
+}
+
+@media (min-width: 768px) {
+  .bb-event-split {
+    grid-template-columns: 1fr 1fr;
+    gap: 2.5rem;
+  }
+}
+
+.bb-event-split__col--muted h2 {
+  color: var(--bb-brass-hot);
+}
+
+.bb-event-split--compact {
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--bb-line);
+}
+
+.bb-event-rsvp {
+  margin-top: 0.5rem;
+}
+
+.bb-event-single .home-reveal {
+  opacity: 0;
+  transform: translateY(0.85rem);
+  transition: opacity 0.55s ease, transform 0.55s ease;
+}
+
+.bb-event-single .home-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@keyframes bb-event-ken {
+  from {
+    transform: scale(1.04);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes bb-event-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.85rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bb-event-hero__media img,
+  .bb-event-hero__content,
+  .bb-countdown.is-live,
+  .bb-event-single .home-reveal {
+    animation: none;
+    transition: none;
+    opacity: 1;
+    transform: none;
+  }
 }
 
 /* Compat aliases for older class names still in templates */

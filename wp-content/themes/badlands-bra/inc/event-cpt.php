@@ -17,6 +17,7 @@ function badlands_bra_event_meta_fields(): array {
 	return [
 		'_bb_event_subtitle'     => __('Subtitle / tagline', 'badlands-bra'),
 		'_bb_event_datetime'     => __('Date & time (display text)', 'badlands-bra'),
+		'_bb_event_starts_at'    => __('Countdown start (site timezone, Y-m-d H:i)', 'badlands-bra'),
 		'_bb_event_venue'        => __('Venue / location', 'badlands-bra'),
 		'_bb_event_audience'     => __('Audience (all|members)', 'badlands-bra'),
 		'_bb_event_price_note'   => __('Price note', 'badlands-bra'),
@@ -26,6 +27,40 @@ function badlands_bra_event_meta_fields(): array {
 		'_bb_event_requirements' => __('Requirements (immersive night)', 'badlands-bra'),
 		'_bb_event_description'  => __('Long description', 'badlands-bra'),
 	];
+}
+
+/**
+ * Machine-readable event start for countdown (UTC ISO-8601 or empty).
+ */
+function badlands_bra_event_starts_at_iso(int $event_id): string {
+	$raw = trim((string) get_post_meta($event_id, '_bb_event_starts_at', true));
+	if ($raw === '') {
+		return '';
+	}
+
+	$tz = wp_timezone();
+	$dt = date_create_immutable($raw, $tz);
+	if (!$dt) {
+		$dt = date_create_immutable_from_format('Y-m-d\TH:i', $raw, $tz)
+			?: date_create_immutable_from_format('Y-m-d H:i', $raw, $tz);
+	}
+	if (!$dt) {
+		return '';
+	}
+
+	return $dt->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
+}
+
+/**
+ * Whether the countdown should render for this event.
+ */
+function badlands_bra_event_has_countdown(int $event_id): bool {
+	$iso = badlands_bra_event_starts_at_iso($event_id);
+	if ($iso === '') {
+		return false;
+	}
+	$ends = strtotime($iso);
+	return $ends !== false && $ends > time();
 }
 
 function badlands_bra_register_event_cpt(): void {
@@ -85,6 +120,7 @@ function badlands_bra_maybe_seed_blank_events(): void {
 			update_post_meta((int) $id, '_bb_event_audience', 'all');
 			update_post_meta((int) $id, '_bb_event_subtitle', __('A small private gathering — an intimate party.', 'badlands-bra'));
 			update_post_meta((int) $id, '_bb_event_datetime', __('Date shared with your invitation', 'badlands-bra'));
+			update_post_meta((int) $id, '_bb_event_starts_at', '2026-12-20 20:00');
 			update_post_meta((int) $id, '_bb_event_venue', __('Harrisburg, NC surrounding areas · or Salem/Lynnfield, Massachusetts — exact address after purchase', 'badlands-bra'));
 			update_post_meta((int) $id, '_bb_event_price_note', __('Invitation + $97 single-night admission. Location emailed after purchase.', 'badlands-bra'));
 			update_post_meta((int) $id, '_bb_event_who_for', __("Adults exploring ENM with clarity and consent who want a small, intimate party — not a crowd.", 'badlands-bra'));
@@ -139,6 +175,33 @@ add_action('admin_init', static function (): void {
 		badlands_bra_maybe_seed_blank_events();
 	}
 });
+add_action('init', 'badlands_bra_maybe_backfill_event_starts_at', 20);
+
+/**
+ * Ensure Bras & Draws has a countdown target on already-seeded installs.
+ */
+function badlands_bra_maybe_backfill_event_starts_at(): void {
+	if (get_option('badlands_bra_event_starts_at_v1')) {
+		return;
+	}
+
+	$posts = get_posts([
+		'post_type'      => 'bb_event',
+		'post_status'    => ['publish', 'draft'],
+		'name'           => 'bras-and-draws',
+		'posts_per_page' => 1,
+		'fields'         => 'ids',
+	]);
+
+	if ($posts) {
+		$id = (int) $posts[0];
+		if (trim((string) get_post_meta($id, '_bb_event_starts_at', true)) === '') {
+			update_post_meta($id, '_bb_event_starts_at', '2026-12-20 20:00');
+		}
+	}
+
+	update_option('badlands_bra_event_starts_at_v1', 1);
+}
 
 function badlands_bra_event_meta_boxes(): void {
 	add_meta_box(
@@ -165,6 +228,22 @@ function badlands_bra_render_event_meta_box(WP_Post $post): void {
 				esc_attr($key),
 				esc_textarea($value)
 			);
+		} elseif ($key === '_bb_event_starts_at') {
+			$local = '';
+			if ($value !== '') {
+				$dt = date_create_immutable($value, wp_timezone())
+					?: date_create_immutable_from_format('Y-m-d\TH:i', $value, wp_timezone())
+					?: date_create_immutable_from_format('Y-m-d H:i', $value, wp_timezone());
+				if ($dt) {
+					$local = $dt->format('Y-m-d\TH:i');
+				}
+			}
+			printf(
+				'<input class="widefat" type="datetime-local" id="%1$s" name="%1$s" value="%2$s">',
+				esc_attr($key),
+				esc_attr($local)
+			);
+			echo '<br><span class="description">' . esc_html__('Powers the small hero countdown. Leave blank to hide the timer. Display text above can stay private (“shared with invitation”).', 'badlands-bra') . '</span>';
 		} else {
 			printf(
 				'<input class="widefat" type="text" id="%1$s" name="%1$s" value="%2$s">',
@@ -198,8 +277,28 @@ function badlands_bra_save_event_meta(int $post_id): void {
 		if ($key === '_bb_event_audience') {
 			$value = in_array($value, ['all', 'members'], true) ? $value : 'all';
 		}
+		if ($key === '_bb_event_starts_at') {
+			$value = badlands_bra_sanitize_event_starts_at($value);
+		}
 		update_post_meta($post_id, $key, $value);
 	}
+}
+
+/**
+ * Normalize countdown datetime to "Y-m-d H:i" in site timezone, or empty.
+ */
+function badlands_bra_sanitize_event_starts_at(string $raw): string {
+	$raw = trim($raw);
+	if ($raw === '') {
+		return '';
+	}
+
+	$tz = wp_timezone();
+	$dt = date_create_immutable($raw, $tz)
+		?: date_create_immutable_from_format('Y-m-d\TH:i', $raw, $tz)
+		?: date_create_immutable_from_format('Y-m-d H:i', $raw, $tz);
+
+	return $dt ? $dt->format('Y-m-d H:i') : '';
 }
 add_action('save_post_bb_event', 'badlands_bra_save_event_meta');
 

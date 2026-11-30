@@ -9,7 +9,7 @@ if (!defined('ABSPATH')) {
 	exit;
 }
 
-define('BADLANDS_BRA_VERSION', '1.4.0');
+define('BADLANDS_BRA_VERSION', '1.5.0');
 
 require_once get_template_directory() . '/inc/membership.php';
 require_once get_template_directory() . '/inc/events.php';
@@ -173,6 +173,13 @@ function badlands_bra_scripts(): void {
 			get_template_directory_uri() . '/assets/css/members.css',
 			['badlands-bra-theme'],
 			BADLANDS_BRA_VERSION
+		);
+		wp_enqueue_script(
+			'badlands-bra-event',
+			get_template_directory_uri() . '/assets/js/event.js',
+			[],
+			BADLANDS_BRA_VERSION,
+			true
 		);
 	}
 }
