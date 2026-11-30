@@ -30,11 +30,11 @@ $logo = badlands_bra_asset('icons/female-body-icon.svg');
 				<?php esc_html_e('Private membership for people who live ENM with intention.', 'badlands-bra'); ?>
 			</h1>
 			<p class="home-hero__support">
-				<?php esc_html_e('Apply first. Account details arrive by phone or email — then you browse gatherings.', 'badlands-bra'); ?>
+				<?php esc_html_e('Apply for Bras & Draws — a small private gathering, an intimate party. Private gathering tickets are $97 each, or join for $1,000 / 12 months. Exact location after purchase. William approves members-only access.', 'badlands-bra'); ?>
 			</p>
 			<div class="home-hero__ctas">
 				<a class="home-btn home-btn--primary" href="<?php echo esc_url($apply_url); ?>">
-					<?php esc_html_e('Apply for admission', 'badlands-bra'); ?>
+					<?php esc_html_e('Apply for Bras & Draws', 'badlands-bra'); ?>
 				</a>
 				<a class="home-btn home-btn--ghost" href="<?php echo esc_url($signin_url); ?>">
 					<?php esc_html_e('Sign in', 'badlands-bra'); ?>

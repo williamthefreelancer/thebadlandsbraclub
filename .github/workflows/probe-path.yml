@@ -10,27 +10,63 @@ jobs:
       - name: Install sshpass
         run: sudo apt-get update -qq && sudo apt-get install -y -qq sshpass
 
-      - name: Probe via SFTP + SSH
+      - name: Configure SSH
         env:
-          SSHPASS: ${{ secrets.DH_SSH_PASSWORD }}
+          DH_SSH_KEY: ${{ secrets.DH_SSH_KEY }}
           DH_SSH_HOST: ${{ secrets.DH_SSH_HOST }}
           DH_SSH_USER: ${{ secrets.DH_SSH_USER }}
-          DH_WEB_ROOT: ${{ secrets.DH_WEB_ROOT }}
+          DH_SSH_PORT: ${{ secrets.DH_SSH_PORT }}
         run: |
           set -euo pipefail
           mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
           ssh-keyscan -H "$DH_SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+          PORT="${DH_SSH_PORT:-22}"
+          {
+            echo "Host dreamhost"
+            echo "  HostName ${DH_SSH_HOST}"
+            echo "  User ${DH_SSH_USER}"
+            echo "  Port ${PORT}"
+            echo "  StrictHostKeyChecking accept-new"
+            echo "  ConnectTimeout 30"
+          } > ~/.ssh/config
+
+          if [ -n "${DH_SSH_KEY:-}" ]; then
+            echo "$DH_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+            chmod 600 ~/.ssh/deploy_key
+            {
+              echo "  IdentityFile ~/.ssh/deploy_key"
+              echo "  IdentitiesOnly yes"
+            } >> ~/.ssh/config
+            printf '%s\n' '#!/bin/bash' 'exec ssh -T -F ~/.ssh/config "$@"' > ~/dh-ssh
+            printf '%s\n' '#!/bin/bash' 'exec sftp -F ~/.ssh/config "$@"' > ~/dh-sftp
+          else
+            {
+              echo "  PreferredAuthentications password"
+              echo "  PubkeyAuthentication no"
+            } >> ~/.ssh/config
+            printf '%s\n' '#!/bin/bash' 'exec sshpass -e ssh -T -F ~/.ssh/config "$@"' > ~/dh-ssh
+            printf '%s\n' '#!/bin/bash' 'exec sshpass -e sftp -o StrictHostKeyChecking=accept-new -F ~/.ssh/config "$@"' > ~/dh-sftp
+          fi
+          chmod 600 ~/.ssh/config
+          chmod +x ~/dh-ssh ~/dh-sftp
+
+      - name: Probe via SFTP + SSH
+        env:
+          SSHPASS: ${{ secrets.DH_SSH_PASSWORD }}
+          DH_WEB_ROOT: ${{ secrets.DH_WEB_ROOT }}
+        run: |
+          set -euo pipefail
 
           echo "===== SFTP ls ====="
-          printf 'pwd\nls\nbye\n' | sshpass -e sftp -o StrictHostKeyChecking=accept-new -b - "${DH_SSH_USER}@${DH_SSH_HOST}" | tee sftp-out.txt || true
+          printf 'pwd\nls\nbye\n' | ~/dh-sftp dreamhost | tee sftp-out.txt
 
           echo "===== SSH python probe ====="
-          sshpass -e ssh -T -o StrictHostKeyChecking=accept-new \
-            "${DH_SSH_USER}@${DH_SSH_HOST}" \
+          ~/dh-ssh dreamhost \
             "R='${DH_WEB_ROOT}' python3 -c \"import os,glob; h=os.path.expanduser('~'); print('HOME_BASENAME='+os.path.basename(h)); print('TOP='+','.join(sorted(os.listdir(h))[:40])); cfgs=glob.glob(h+'/*/wp-config.php')+glob.glob(h+'/*/*/wp-config.php'); print('CONFIGS='+','.join([c[len(h)+1:] for c in cfgs])); themes=glob.glob(h+'/**/themes/badlands-bra', recursive=True); print('THEMES='+','.join([t[len(h)+1:] for t in themes][:20])); root=os.environ.get('R',''); rel=(root[len(h)+1:] if root.startswith(h+'/') else 'other'); print('SECRET_ROOT_REL='+rel); print('SECRET_HAS_CONFIG='+str(bool(root) and os.path.isfile(root+'/wp-config.php'))); p=(root+'/wp-content/themes/badlands-bra/page-templates/template-apply.php') if root else ''; print('APPLY_EXISTS='+str(bool(p) and os.path.isfile(p))); print('APPLY_HAS_BB_STEPS='+str(bool(p) and os.path.isfile(p) and ('bb-steps' in open(p,encoding='utf-8',errors='ignore').read())))\"" \
             | tee ssh-out.txt
 
-          sed "s/${DH_SSH_USER}/USER/g" sftp-out.txt ssh-out.txt > probe-safe.txt || true
+          sed "s/${DH_SSH_USER:-USER}/USER/g" sftp-out.txt ssh-out.txt > probe-safe.txt || true
           echo "===== SAFE ====="
           cat probe-safe.txt
 

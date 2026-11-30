@@ -1,6 +1,6 @@
 <?php
 /**
- * Badlands Bra theme — Nuxt landing port.
+ * Badlands Bra theme — landing, waiting-list apply, WooCommerce members shell.
  */
 
 declare(strict_types=1);
@@ -9,18 +9,51 @@ if (!defined('ABSPATH')) {
 	exit;
 }
 
-define('BADLANDS_BRA_VERSION', '1.1.0');
+define('BADLANDS_BRA_VERSION', '1.2.2');
+
+require_once get_template_directory() . '/inc/membership.php';
+require_once get_template_directory() . '/inc/events.php';
+require_once get_template_directory() . '/inc/subscriptions.php';
+require_once get_template_directory() . '/inc/woocommerce-account.php';
+require_once get_template_directory() . '/inc/funnel.php';
+require_once get_template_directory() . '/inc/event-cpt.php';
 
 /**
- * Upcoming gatherings (from Nuxt app/utils/gatherings.ts).
+ * Featured apply-now event.
+ *
+ * @return array{id:string,name:string,tagline:string,audience:string}
+ */
+function badlands_bra_featured_apply_event(): array {
+	return [
+		'id'       => 'bras-and-draws',
+		'name'     => 'Bras & Draws',
+		'tagline'  => __('A small private gathering — an intimate party.', 'badlands-bra'),
+		'audience' => 'invite',
+	];
+}
+
+/**
+ * Region choices for Bras & Draws (exact address sent after purchase).
+ *
+ * @return array<string, string>
+ */
+function badlands_bra_bras_draws_regions(): array {
+	return [
+		'harrisburg_nc' => __('Harrisburg, NC & surrounding areas', 'badlands-bra'),
+		'salem_lynnfield_ma' => __('Salem / Lynnfield areas, Massachusetts', 'badlands-bra'),
+	];
+}
+
+/**
+ * Upcoming gatherings (landing list).
  *
  * @return list<array{id:string,name:string,audience:string}>
  */
 function badlands_bra_upcoming_gatherings(): array {
 	return [
+		['id' => 'bras-and-draws', 'name' => 'Bras & Draws', 'audience' => 'invite'],
 		['id' => 'harrisburg-cookout', 'name' => 'The Harrisburg Adventurous Cookout', 'audience' => 'all'],
 		['id' => 'crops-n-bras', 'name' => "Crops N' Bras", 'audience' => 'all'],
-		['id' => 'bras-n-draws', 'name' => "Bras N' Draws", 'audience' => 'members'],
 		['id' => 'sexy-companion-room', 'name' => 'The Sexy Companion Room', 'audience' => 'members'],
 		['id' => 'interstate-party-bus', 'name' => 'The Interstate Party Bus Route', 'audience' => 'all'],
 		['id' => '781-tell-me-fest', 'name' => 'The 781-Tell Me Fest', 'audience' => 'all'],
@@ -73,11 +106,20 @@ function badlands_bra_scripts(): void {
 			true
 		);
 	}
+
+	if (is_singular('bb_event')) {
+		wp_enqueue_style(
+			'badlands-bra-members',
+			get_template_directory_uri() . '/assets/css/members.css',
+			['badlands-bra-theme'],
+			BADLANDS_BRA_VERSION
+		);
+	}
 }
 add_action('wp_enqueue_scripts', 'badlands_bra_scripts');
 
 /**
- * Admission applications CPT for admission intelligence review.
+ * Waiting-list / invitation-request applications CPT.
  */
 function badlands_bra_register_application_cpt(): void {
 	register_post_type('bb_application', [
@@ -89,21 +131,23 @@ function badlands_bra_register_application_cpt(): void {
 			'search_items'  => __('Search Applications', 'badlands-bra'),
 			'not_found'     => __('No applications found.', 'badlands-bra'),
 		],
-		'public'       => false,
-		'show_ui'      => true,
-		'show_in_menu' => true,
-		'menu_icon'    => 'dashicons-id-alt',
-		'supports'     => ['title'],
+		'public'          => false,
+		'show_ui'         => true,
+		'show_in_menu'    => true,
+		'menu_icon'       => 'dashicons-id-alt',
+		'supports'        => ['title'],
 		'capability_type' => 'post',
-		'map_meta_cap' => true,
+		'map_meta_cap'    => true,
 	]);
 }
 add_action('init', 'badlands_bra_register_application_cpt');
 
 /**
+ * Waiting-list submit: create application + pending customer account + pending membership stub.
+ *
  * @param array<string, mixed> $post
  * @param array<string, mixed> $files
- * @return int|WP_Error Application post ID or error.
+ * @return array{application_id:int,user_id:int,password:?string}|WP_Error
  */
 function badlands_bra_handle_application_submit(array $post, array $files) {
 	$full_name = isset($post['full_name']) ? sanitize_text_field(wp_unslash($post['full_name'])) : '';
@@ -118,13 +162,9 @@ function badlands_bra_handle_application_submit(array $post, array $files) {
 	$intentions = isset($post['enm_intentions']) ? sanitize_textarea_field(wp_unslash($post['enm_intentions'])) : '';
 	$honesty    = isset($post['say_what_you_mean']) ? sanitize_textarea_field(wp_unslash($post['say_what_you_mean'])) : '';
 	$rules_ok   = !empty($post['rules_ack']);
-
-	$gathering_interest = [];
-	if (!empty($post['gathering_interest']) && is_array($post['gathering_interest'])) {
-		foreach ($post['gathering_interest'] as $gid) {
-			$gathering_interest[] = sanitize_key(wp_unslash($gid));
-		}
-	}
+	$region     = isset($post['preferred_region']) ? sanitize_key(wp_unslash($post['preferred_region'])) : '';
+	$regions    = badlands_bra_bras_draws_regions();
+	$featured   = badlands_bra_featured_apply_event();
 
 	if ($full_name === '' || $email === '' || !is_email($email) || $phone === '') {
 		return new WP_Error('basic', __('Complete your Basic contact details.', 'badlands-bra'));
@@ -140,6 +180,9 @@ function badlands_bra_handle_application_submit(array $post, array $files) {
 	}
 	if ($intentions === '' || $honesty === '' || !$rules_ok) {
 		return new WP_Error('intent', __('Complete your Intent step and acknowledge the club rules.', 'badlands-bra'));
+	}
+	if ($region === '' || !isset($regions[$region])) {
+		return new WP_Error('region', __('Choose which Bras & Draws region you want to attend.', 'badlands-bra'));
 	}
 
 	$attachment_id = 0;
@@ -166,6 +209,7 @@ function badlands_bra_handle_application_submit(array $post, array $files) {
 	if (is_wp_error($app_id)) {
 		return $app_id;
 	}
+	$app_id = (int) $app_id;
 
 	$meta = [
 		'email'                => $email,
@@ -178,41 +222,86 @@ function badlands_bra_handle_application_submit(array $post, array $files) {
 		'relationship_context' => $relationship,
 		'enm_intentions'       => $intentions,
 		'say_what_you_mean'    => $honesty,
-		'gathering_interest'   => $gathering_interest,
+		'apply_event'          => $featured['id'],
+		'apply_event_name'     => $featured['name'],
+		'preferred_region'     => $region,
+		'preferred_region_label' => $regions[$region],
+		'gathering_interest'   => [$featured['id']],
 		'rules_ack'            => 1,
 		'photo_id'             => $attachment_id,
 		'admission_status'     => 'pending_review',
+		'funnel_stage'         => 'waiting_list',
+		'location_disclosure'  => 'sent_after_purchase',
 	];
 
 	foreach ($meta as $key => $value) {
-		update_post_meta((int) $app_id, 'bb_' . $key, $value);
+		update_post_meta($app_id, 'bb_' . $key, $value);
 	}
 
 	if ($attachment_id) {
 		wp_update_post([
 			'ID'          => $attachment_id,
-			'post_parent' => (int) $app_id,
+			'post_parent' => $app_id,
 		]);
 	}
 
+	$member = badlands_bra_create_pending_member($full_name, $email, $phone, $app_id, $attachment_id);
+	if (is_wp_error($member)) {
+		return $member;
+	}
+
+	$user_id  = (int) $member['user_id'];
+	$password = $member['password'];
+
+	badlands_bra_create_pending_membership($user_id);
+	update_user_meta($user_id, 'bb_funnel_stage', 'waiting_list');
+	update_user_meta($user_id, 'bb_apply_event', $featured['id']);
+	update_user_meta($user_id, 'bb_preferred_region', $region);
+
+	$region_label = $regions[$region];
 	$admin_email = get_option('admin_email');
 	if (is_string($admin_email) && $admin_email !== '') {
-		$subject = sprintf('[Badlands Bra] New admission application — %s', $full_name);
-		$body    = "New attendee application via admission intelligence.\n\n"
+		$subject = sprintf('[Badlands Bra] Bras & Draws application — %s', $full_name);
+		$body    = "New Bras & Draws waiting-list application (intimate party).\n\n"
 			. "Name: {$full_name}\n"
 			. "Email: {$email}\n"
 			. "Phone: {$phone}\n"
 			. "Preferred contact: {$preferred}\n"
-			. "City/region: {$city}\n"
-			. "Presentation: {$gender}\n"
-			. "ENM experience: {$experience}\n"
-			. "Relationship: {$relationship}\n\n"
+			. "City/region (home): {$city}\n"
+			. "Bras & Draws region: {$region_label}\n"
+			. "User ID: {$user_id}\n"
+			. "Application ID: {$app_id}\n\n"
+			. "Note: Exact venue is withheld until after \$97 purchase (recruiting).\n\n"
+			. "Funnel: waiting list → invite → \$97 Bras & Draws admission → optional membership → William approval.\n\n"
 			. "Intentions:\n{$intentions}\n\n"
 			. "Say what you mean:\n{$honesty}\n";
 		wp_mail($admin_email, $subject, $body);
 	}
 
-	return (int) $app_id;
+	if ($password) {
+		wp_mail(
+			$email,
+			__('Your Bras & Draws waiting-list account', 'badlands-bra'),
+			"Hi {$full_name},\n\n"
+			. "You applied for Bras & Draws — a small private gathering (intimate party).\n"
+			. "Preferred region: {$region_label}\n\n"
+			. "Exact location details are sent after purchase for recruiting privacy.\n\n"
+			. "Email: {$email}\n"
+			. "Temporary password: {$password}\n\n"
+			. "Next: when William offers an invitation, accept it and pay \$97 for that single night.\n\n"
+			. badlands_bra_my_account_url() . "\n"
+		);
+	}
+
+	// Log them into the members shell (pending).
+	wp_set_current_user($user_id);
+	wp_set_auth_cookie($user_id);
+
+	return [
+		'application_id' => $app_id,
+		'user_id'        => $user_id,
+		'password'       => $password,
+	];
 }
 
 function badlands_bra_application_meta_boxes(): void {
@@ -238,7 +327,11 @@ function badlands_bra_render_application_meta_box(WP_Post $post): void {
 		'relationship_context' => __('Relationship context', 'badlands-bra'),
 		'enm_intentions'       => __('ENM intentions', 'badlands-bra'),
 		'say_what_you_mean'    => __('Say what you mean', 'badlands-bra'),
+		'apply_event_name'     => __('Apply event', 'badlands-bra'),
+		'preferred_region_label' => __('Bras & Draws region', 'badlands-bra'),
 		'admission_status'     => __('Status', 'badlands-bra'),
+		'funnel_stage'         => __('Funnel stage', 'badlands-bra'),
+		'user_id'              => __('Linked user ID', 'badlands-bra'),
 	];
 
 	echo '<table class="widefat striped"><tbody>';
@@ -249,11 +342,7 @@ function badlands_bra_render_application_meta_box(WP_Post $post): void {
 		}
 		echo '<tr><th style="width:28%;text-align:left;">' . esc_html($label) . '</th><td>' . nl2br(esc_html((string) $value)) . '</td></tr>';
 	}
-
-	$interest = get_post_meta($post->ID, 'bb_gathering_interest', true);
-	if (is_array($interest) && $interest) {
-		echo '<tr><th style="text-align:left;">' . esc_html__('Gathering interest', 'badlands-bra') . '</th><td>' . esc_html(implode(', ', $interest)) . '</td></tr>';
-	}
+	echo '<tr><th style="text-align:left;">' . esc_html__('Venue disclosure', 'badlands-bra') . '</th><td>' . esc_html__('Exact location sent after $97 purchase (recruiting).', 'badlands-bra') . '</td></tr>';
 
 	$photo_id = (int) get_post_meta($post->ID, 'bb_photo_id', true);
 	if ($photo_id) {
@@ -263,9 +352,6 @@ function badlands_bra_render_application_meta_box(WP_Post $post): void {
 	echo '</tbody></table>';
 }
 
-/**
- * Page URL helper: prefer a page with the given path/slug, else home.
- */
 function badlands_bra_page_url(string $slug): string {
 	$page = get_page_by_path($slug);
 	if ($page instanceof WP_Post) {

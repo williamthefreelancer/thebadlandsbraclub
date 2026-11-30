@@ -1,7 +1,7 @@
 <?php
 /**
  * Template Name: Sign in
- * Description: Member sign-in (Nuxt sign-in page).
+ * Description: Member sign-in → WooCommerce My Account dashboard.
  */
 get_header('auth');
 
@@ -28,11 +28,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['badlands_signin_nonce
 		if ($user instanceof WP_User) {
 			wp_set_current_user($user->ID);
 			wp_set_auth_cookie($user->ID);
-			wp_safe_redirect(admin_url());
+			$dest = badlands_bra_my_account_url();
+			wp_safe_redirect($dest);
 			exit;
 		}
 
-		$error = __('Sign in failed. Use the account details sent after you applied.', 'badlands-bra');
+		$error = __('Sign in failed. Use the account details from your waiting-list confirmation.', 'badlands-bra');
 	}
 }
 ?>
@@ -43,7 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['badlands_signin_nonce
 			<p class="auth-card__tag"><?php esc_html_e('Private membership for the ENM community', 'badlands-bra'); ?></p>
 
 			<h1><?php esc_html_e('Sign in', 'badlands-bra'); ?></h1>
-			<p class="lede"><?php esc_html_e('Use the account details we sent to your phone or email after you applied.', 'badlands-bra'); ?></p>
+			<p class="lede"><?php esc_html_e('Use the account from your waiting-list application. Full members-only nights unlock after William approves you.', 'badlands-bra'); ?></p>
 
 			<?php if ($error) : ?>
 				<p class="lede" style="color:#e8a090;"><?php echo esc_html($error); ?></p>
@@ -69,7 +70,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['badlands_signin_nonce
 
 			<p class="bb-note">
 				<?php esc_html_e('New here?', 'badlands-bra'); ?>
-				<a href="<?php echo esc_url($apply_url); ?>"><?php esc_html_e('Apply for admission', 'badlands-bra'); ?></a>
+				<a href="<?php echo esc_url($apply_url); ?>"><?php esc_html_e('Join the waiting list', 'badlands-bra'); ?></a>
 			</p>
 		</div>
 	</div>

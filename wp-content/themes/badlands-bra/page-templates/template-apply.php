@@ -1,14 +1,16 @@
 <?php
 /**
  * Template Name: Apply
- * Description: Admission intelligence attendee application (Basic → Profile → Intent).
+ * Description: Bras & Draws waiting-list / invitation request (Basic → Profile → Intent).
  */
 get_header('auth');
 
-$signin_url = badlands_bra_page_url('sign-in');
-$notice     = '';
-$error      = '';
-$gatherings = badlands_bra_upcoming_gatherings();
+$signin_url  = badlands_bra_page_url('sign-in');
+$notice      = '';
+$error       = '';
+$featured    = badlands_bra_featured_apply_event();
+$regions     = badlands_bra_bras_draws_regions();
+$account_url = badlands_bra_my_account_url();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['badlands_apply_nonce'])) {
 	if (!wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['badlands_apply_nonce'])), 'badlands_apply')) {
@@ -18,7 +20,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['badlands_apply_nonce'
 		if (is_wp_error($result)) {
 			$error = $result->get_error_message();
 		} else {
-			$notice = __('Admission intelligence received your application. Account details will be sent by phone or email after review.', 'badlands-bra');
+			wp_safe_redirect(add_query_arg('bb_waitlist', '1', $account_url));
+			exit;
 		}
 	}
 }
@@ -27,18 +30,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['badlands_apply_nonce'
 	<div class="auth-shell__inner">
 		<div class="auth-card auth-card--apply">
 			<a class="auth-card__brand" href="<?php echo esc_url(home_url('/')); ?>"><?php echo esc_html(get_bloginfo('name')); ?></a>
-			<p class="auth-card__tag"><?php esc_html_e('Admission intelligence · private ENM membership', 'badlands-bra'); ?></p>
+			<p class="auth-card__tag"><?php echo esc_html(sprintf(/* translators: %s: event name */ __('%s · intimate party waiting list', 'badlands-bra'), $featured['name'])); ?></p>
 
 			<?php if ($notice) : ?>
-				<h1><?php esc_html_e('Application received', 'badlands-bra'); ?></h1>
+				<h1><?php esc_html_e('You are on the list', 'badlands-bra'); ?></h1>
 				<p class="lede"><?php echo esc_html($notice); ?></p>
 				<div class="bb-actions">
-					<a class="home-btn home-btn--primary" href="<?php echo esc_url($signin_url); ?>"><?php esc_html_e('Sign in', 'badlands-bra'); ?></a>
+					<a class="home-btn home-btn--primary" href="<?php echo esc_url($account_url); ?>"><?php esc_html_e('Open members home', 'badlands-bra'); ?></a>
 					<a class="home-btn home-btn--ghost" href="<?php echo esc_url(home_url('/')); ?>"><?php esc_html_e('Back home', 'badlands-bra'); ?></a>
 				</div>
 			<?php else : ?>
-				<h1><?php esc_html_e('Apply for admission', 'badlands-bra'); ?></h1>
-				<p class="lede"><?php esc_html_e('Three short steps for admission intelligence. We review for intent — then send account details by phone or email so you can browse gatherings.', 'badlands-bra'); ?></p>
+				<h1><?php echo esc_html(sprintf(/* translators: %s: event name */ __('Apply for %s', 'badlands-bra'), $featured['name'])); ?></h1>
+				<p class="lede"><?php esc_html_e('Bras & Draws is a small private gathering — an intimate party. Request an invitation in three steps. When William offers a spot, tickets are $97 for that private gathering — or join the club for $1,000 / 12 months. Exact venue details are sent after purchase. William still manually approves members-only access.', 'badlands-bra'); ?></p>
 
 				<?php if ($error) : ?>
 					<p class="bb-form-error" role="alert"><?php echo esc_html($error); ?></p>
@@ -71,9 +74,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['badlands_apply_nonce'
 
 					<section class="bb-step is-active" data-step="1" aria-labelledby="bb-step-basic-title">
 						<div class="bb-step__head">
-							<p class="bb-step__eyebrow"><?php esc_html_e('Step 1 of 3 · Admission intelligence', 'badlands-bra'); ?></p>
+							<p class="bb-step__eyebrow"><?php esc_html_e('Step 1 of 3 · Waiting list', 'badlands-bra'); ?></p>
 							<h2 id="bb-step-basic-title"><?php esc_html_e('Basic', 'badlands-bra'); ?></h2>
-							<p class="bb-step__lede"><?php esc_html_e('How we reach you after review. Account credentials only go to the contact you confirm here.', 'badlands-bra'); ?></p>
+							<p class="bb-step__lede"><?php esc_html_e('How we reach you when an invitation opens. Account access starts after you submit.', 'badlands-bra'); ?></p>
 						</div>
 
 						<div class="bb-field">
@@ -93,7 +96,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['badlands_apply_nonce'
 						</div>
 
 						<div class="bb-field">
-							<label for="preferred_contact"><?php esc_html_e('Preferred channel for account details', 'badlands-bra'); ?></label>
+							<label for="preferred_contact"><?php esc_html_e('Preferred channel for invitation details', 'badlands-bra'); ?></label>
 							<select id="preferred_contact" name="preferred_contact" required>
 								<option value=""><?php esc_html_e('Select one', 'badlands-bra'); ?></option>
 								<option value="phone"><?php esc_html_e('Phone', 'badlands-bra'); ?></option>
@@ -116,9 +119,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['badlands_apply_nonce'
 
 					<section class="bb-step" data-step="2" hidden aria-labelledby="bb-step-profile-title">
 						<div class="bb-step__head">
-							<p class="bb-step__eyebrow"><?php esc_html_e('Step 2 of 3 · Admission intelligence', 'badlands-bra'); ?></p>
+							<p class="bb-step__eyebrow"><?php esc_html_e('Step 2 of 3 · Waiting list', 'badlands-bra'); ?></p>
 							<h2 id="bb-step-profile-title"><?php esc_html_e('Profile', 'badlands-bra'); ?></h2>
-							<p class="bb-step__lede"><?php esc_html_e('Who you are in the circle. Admission intelligence uses this to place you honestly in the room.', 'badlands-bra'); ?></p>
+							<p class="bb-step__lede"><?php esc_html_e('Who you are in the circle. Admission intelligence uses this when William reviews invitations.', 'badlands-bra'); ?></p>
 						</div>
 
 						<div class="bb-field">
@@ -172,9 +175,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['badlands_apply_nonce'
 
 					<section class="bb-step" data-step="3" hidden aria-labelledby="bb-step-intent-title">
 						<div class="bb-step__head">
-							<p class="bb-step__eyebrow"><?php esc_html_e('Step 3 of 3 · Admission intelligence', 'badlands-bra'); ?></p>
+							<p class="bb-step__eyebrow"><?php esc_html_e('Step 3 of 3 · Waiting list', 'badlands-bra'); ?></p>
 							<h2 id="bb-step-intent-title"><?php esc_html_e('Intent', 'badlands-bra'); ?></h2>
-							<p class="bb-step__lede"><?php esc_html_e('Admission is reviewed for intent, not volume. Say what you mean — radical honesty is a requirement.', 'badlands-bra'); ?></p>
+							<p class="bb-step__lede"><?php esc_html_e('Invitations are reviewed for intent, not volume. Say what you mean — radical honesty is a requirement.', 'badlands-bra'); ?></p>
 						</div>
 
 						<div class="bb-field">
@@ -188,13 +191,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['badlands_apply_nonce'
 						</div>
 
 						<fieldset class="bb-field bb-field--set">
-							<legend><?php esc_html_e('Gatherings you are drawn to', 'badlands-bra'); ?></legend>
-							<p class="bb-field__hint"><?php esc_html_e('Optional. Helps admission intelligence match you to the right nights.', 'badlands-bra'); ?></p>
+							<legend><?php esc_html_e('Which Bras & Draws region?', 'badlands-bra'); ?></legend>
+							<p class="bb-field__hint"><?php esc_html_e('Choose where you want to attend this intimate party. Exact address and logistics are sent after your $97 purchase — for recruiting privacy.', 'badlands-bra'); ?></p>
 							<div class="bb-check-grid">
-								<?php foreach ($gatherings as $gathering) : ?>
+								<?php foreach ($regions as $region_id => $region_label) : ?>
 									<label class="bb-check">
-										<input type="checkbox" name="gathering_interest[]" value="<?php echo esc_attr($gathering['id']); ?>">
-										<span><?php echo esc_html($gathering['name']); ?></span>
+										<input type="radio" name="preferred_region" value="<?php echo esc_attr($region_id); ?>" required>
+										<span><?php echo esc_html($region_label); ?></span>
 									</label>
 								<?php endforeach; ?>
 							</div>
@@ -203,19 +206,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['badlands_apply_nonce'
 						<div class="bb-field bb-field--check">
 							<label>
 								<input type="checkbox" name="rules_ack" value="1" required>
-								<span><?php esc_html_e('I have read the dress code and club rules, and I will follow consent, radical honesty, and room standards.', 'badlands-bra'); ?></span>
+								<span><?php esc_html_e('I understand Bras & Draws is a small private gathering, I will follow consent and house standards, and I know the exact location is shared only after purchase.', 'badlands-bra'); ?></span>
 							</label>
 						</div>
 
 						<div class="bb-actions bb-actions--step">
 							<button class="home-btn home-btn--ghost" type="button" data-prev-step><?php esc_html_e('Back', 'badlands-bra'); ?></button>
-							<button class="home-btn home-btn--primary" type="submit"><?php esc_html_e('Submit to admission intelligence', 'badlands-bra'); ?></button>
+							<button class="home-btn home-btn--primary" type="submit"><?php esc_html_e('Apply for Bras & Draws', 'badlands-bra'); ?></button>
 						</div>
 					</section>
 				</form>
 
 				<p class="bb-note">
-					<?php esc_html_e('Already applied?', 'badlands-bra'); ?>
+					<?php esc_html_e('Already on the list?', 'badlands-bra'); ?>
 					<a href="<?php echo esc_url($signin_url); ?>"><?php esc_html_e('Sign in', 'badlands-bra'); ?></a>
 				</p>
 			<?php endif; ?>
