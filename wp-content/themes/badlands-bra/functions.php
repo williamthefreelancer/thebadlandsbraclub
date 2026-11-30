@@ -9,7 +9,7 @@ if (!defined('ABSPATH')) {
 	exit;
 }
 
-define('BADLANDS_BRA_VERSION', '1.2.2');
+define('BADLANDS_BRA_VERSION', '1.2.4');
 
 require_once get_template_directory() . '/inc/membership.php';
 require_once get_template_directory() . '/inc/events.php';
@@ -47,18 +47,78 @@ function badlands_bra_bras_draws_regions(): array {
 /**
  * Upcoming gatherings (landing list).
  *
- * @return list<array{id:string,name:string,audience:string}>
+ * @return list<array{id:string,name:string,audience:string,date:string,venue:string,summary:string}>
  */
 function badlands_bra_upcoming_gatherings(): array {
 	return [
-		['id' => 'bras-and-draws', 'name' => 'Bras & Draws', 'audience' => 'invite'],
-		['id' => 'harrisburg-cookout', 'name' => 'The Harrisburg Adventurous Cookout', 'audience' => 'all'],
-		['id' => 'crops-n-bras', 'name' => "Crops N' Bras", 'audience' => 'all'],
-		['id' => 'sexy-companion-room', 'name' => 'The Sexy Companion Room', 'audience' => 'members'],
-		['id' => 'interstate-party-bus', 'name' => 'The Interstate Party Bus Route', 'audience' => 'all'],
-		['id' => '781-tell-me-fest', 'name' => 'The 781-Tell Me Fest', 'audience' => 'all'],
-		['id' => 'dirty-pub-hour', 'name' => 'The Dirty Pub Hour', 'audience' => 'members'],
+		[
+			'id'       => 'bras-and-draws',
+			'name'     => 'Bras & Draws',
+			'audience' => 'invite',
+			'date'     => __('Invite night', 'badlands-bra'),
+			'venue'    => __('NC or MA corridor', 'badlands-bra'),
+			'summary'  => __('A small private gathering — an intimate party. $97 when invited.', 'badlands-bra'),
+		],
+		[
+			'id'       => 'harrisburg-cookout',
+			'name'     => 'The Harrisburg Adventurous Cookout',
+			'audience' => 'all',
+			'date'     => __('Seasonal', 'badlands-bra'),
+			'venue'    => __('Harrisburg area', 'badlands-bra'),
+			'summary'  => __('Open-air chemistry, long tables, and a night that starts with intention.', 'badlands-bra'),
+		],
+		[
+			'id'       => 'crops-n-bras',
+			'name'     => "Crops N' Bras",
+			'audience' => 'all',
+			'date'     => __('Dress-code night', 'badlands-bra'),
+			'venue'    => __('Club floor', 'badlands-bra'),
+			'summary'  => __('Crop tops, micro shorts, and consent-forward energy on the floor.', 'badlands-bra'),
+		],
+		[
+			'id'       => 'sexy-companion-room',
+			'name'     => 'The Sexy Companion Room',
+			'audience' => 'members',
+			'date'     => __('Members only', 'badlands-bra'),
+			'venue'    => __('Private suite', 'badlands-bra'),
+			'summary'  => __('A quieter room for members who already know how to move.', 'badlands-bra'),
+		],
+		[
+			'id'       => 'interstate-party-bus',
+			'name'     => 'The Interstate Party Bus Route',
+			'audience' => 'all',
+			'date'     => __('Rolling dates', 'badlands-bra'),
+			'venue'    => __('NC ↔ MA', 'badlands-bra'),
+			'summary'  => __('A moving night between corridors — seats limited, standards not.', 'badlands-bra'),
+		],
+		[
+			'id'       => '781-tell-me-fest',
+			'name'     => 'The 781-Tell Me Fest',
+			'audience' => 'all',
+			'date'     => __('Massachusetts', 'badlands-bra'),
+			'venue'    => __('781 area', 'badlands-bra'),
+			'summary'  => __('Radical honesty as the main act. Say it clear, or do not say it.', 'badlands-bra'),
+		],
+		[
+			'id'       => 'dirty-pub-hour',
+			'name'     => 'The Dirty Pub Hour',
+			'audience' => 'members',
+			'date'     => __('Happy hour', 'badlands-bra'),
+			'venue'    => __('Members only', 'badlands-bra'),
+			'summary'  => __('A short, sharp social hour for people who already know the room.', 'badlands-bra'),
+		],
 	];
+}
+
+/**
+ * Audience label for landing event cards.
+ */
+function badlands_bra_gathering_audience_label(string $audience): string {
+	return match ($audience) {
+		'invite'  => __('Invitation', 'badlands-bra'),
+		'members' => __('Members', 'badlands-bra'),
+		default   => __('Open circle', 'badlands-bra'),
+	};
 }
 
 function badlands_bra_setup(): void {
