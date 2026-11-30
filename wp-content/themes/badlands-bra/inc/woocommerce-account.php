@@ -14,35 +14,55 @@ if (!defined('ABSPATH')) {
  */
 function badlands_bra_account_endpoints(): array {
 	return [
-		'dashboard'    => [
+		'dashboard'             => [
 			'label'         => __('Home', 'badlands-bra'),
 			'approved_only' => false,
 		],
-		'discover'     => [
+		'feed'                  => [
+			'label'         => __('Feed', 'badlands-bra'),
+			'approved_only' => false,
+		],
+		'discover'              => [
 			'label'         => __('Discover', 'badlands-bra'),
 			'approved_only' => true,
 		],
-		'calendar'     => [
+		'calendar'              => [
 			'label'         => __('Calendar', 'badlands-bra'),
 			'approved_only' => true,
 		],
-		'my-bookings'  => [
+		'my-bookings'           => [
 			'label'         => __('My bookings', 'badlands-bra'),
 			'approved_only' => true,
 		],
-		'invitations'  => [
+		'invitations'           => [
 			'label'         => __('Invitations', 'badlands-bra'),
 			'approved_only' => true,
 		],
-		'membership'   => [
+		'forums'                => [
+			'label'         => __('Forums', 'badlands-bra'),
+			'approved_only' => true,
+		],
+		'membership'            => [
 			'label'         => __('Membership', 'badlands-bra'),
 			'approved_only' => false,
 		],
-		'house-guide'  => [
+		'subscription-request'  => [
+			'label'         => __('Subscription', 'badlands-bra'),
+			'approved_only' => false,
+		],
+		'profile-settings'      => [
+			'label'         => __('Profile', 'badlands-bra'),
+			'approved_only' => false,
+		],
+		'account-settings'      => [
+			'label'         => __('Account', 'badlands-bra'),
+			'approved_only' => false,
+		],
+		'house-guide'           => [
 			'label'         => __('House guide', 'badlands-bra'),
 			'approved_only' => false,
 		],
-		'help'         => [
+		'help'                  => [
 			'label'         => __('Help', 'badlands-bra'),
 			'approved_only' => false,
 		],
@@ -71,7 +91,7 @@ add_action('init', 'badlands_bra_register_account_endpoints');
  * Flush rewrites once after theme update when endpoints change.
  */
 function badlands_bra_maybe_flush_account_rewrites(): void {
-	$version = '1.2.0';
+	$version = '1.7.0';
 	if (get_option('badlands_bra_account_endpoints_version') === $version) {
 		return;
 	}

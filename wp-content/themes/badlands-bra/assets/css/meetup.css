@@ -1,0 +1,380 @@
+/* Meetup-style event shop / discovery */
+
+.bb-shop-events.landing,
+.bb-shop-events {
+  background: var(--bb-ink);
+  color: var(--bb-bone);
+}
+
+.bb-meetup {
+  padding-bottom: 4rem;
+}
+
+.bb-meetup__hero {
+  position: relative;
+  padding: 6.5rem 1.5rem 2.5rem;
+  border-bottom: 1px solid var(--bb-line);
+  background:
+    radial-gradient(ellipse 70% 80% at 85% 10%, rgba(184, 149, 108, 0.14), transparent 55%),
+    linear-gradient(180deg, rgba(28, 25, 22, 0.9), var(--bb-ink));
+}
+
+@media (min-width: 768px) {
+  .bb-meetup__hero {
+    padding: 7.5rem 2.5rem 3rem;
+  }
+}
+
+.bb-meetup__hero-inner {
+  max-width: 42rem;
+}
+
+.bb-meetup__kicker {
+  margin: 0 0 0.45rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--bb-brass-hot);
+  font-weight: 600;
+}
+
+.bb-meetup__title {
+  font-family: var(--bb-font-display);
+  font-weight: 800;
+  font-size: clamp(2rem, 4.5vw, 3.15rem);
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+  margin: 0 0 0.65rem;
+  color: var(--bb-bone);
+}
+
+.bb-meetup__lede {
+  margin: 0 0 1.35rem;
+  color: var(--bb-bone-muted);
+  line-height: 1.55;
+  font-size: 1.02rem;
+  max-width: 34rem;
+}
+
+.bb-meetup__search {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  align-items: stretch;
+}
+
+.bb-meetup__search input[type="search"] {
+  flex: 1 1 14rem;
+  min-width: 0;
+  background: var(--bb-ink-soft);
+  border: 1px solid var(--bb-line);
+  color: var(--bb-bone);
+  padding: 0.7rem 0.9rem;
+  font: inherit;
+  border-radius: 2px;
+}
+
+.bb-meetup__search input[type="search"]::placeholder {
+  color: rgba(201, 191, 176, 0.55);
+}
+
+.bb-meetup__search input[type="search"]:focus {
+  outline: 1px solid var(--bb-brass);
+  border-color: var(--bb-brass);
+}
+
+.bb-meetup__layout {
+  display: grid;
+  gap: 1.75rem;
+  padding: 1.75rem 1.5rem 0;
+  max-width: 72rem;
+  margin: 0 auto;
+}
+
+@media (min-width: 960px) {
+  .bb-meetup__layout {
+    grid-template-columns: 15.5rem minmax(0, 1fr);
+    gap: 2.5rem;
+    padding: 2.25rem 2.5rem 0;
+  }
+}
+
+.bb-meetup__filters {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.bb-meetup__fieldset {
+  margin: 0 0 1.15rem;
+  padding: 0;
+  border: 0;
+}
+
+.bb-meetup__fieldset legend {
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(201, 191, 176, 0.7);
+  margin-bottom: 0.55rem;
+  padding: 0;
+}
+
+.bb-meetup__radio {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.35rem 0;
+  color: var(--bb-bone-muted);
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+
+.bb-meetup__radio input {
+  accent-color: var(--bb-brass);
+}
+
+.bb-meetup__radio:has(input:checked) span {
+  color: var(--bb-bone);
+}
+
+.bb-meetup__apply-filters {
+  width: 100%;
+  justify-content: center;
+}
+
+.bb-meetup__membership {
+  padding-top: 1.15rem;
+  border-top: 1px solid var(--bb-line);
+}
+
+.bb-meetup__membership h2 {
+  font-family: var(--bb-font-display);
+  font-size: 1.15rem;
+  margin: 0.35rem 0 0.45rem;
+}
+
+.bb-meetup__membership p {
+  margin: 0 0 0.85rem;
+  color: var(--bb-bone-muted);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.bb-meetup__results-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--bb-line);
+}
+
+.bb-meetup__results-head p {
+  margin: 0;
+  color: var(--bb-bone-muted);
+  font-size: 0.9rem;
+}
+
+.bb-meetup__results-head a {
+  color: var(--bb-brass-hot);
+  text-decoration: none;
+  font-size: 0.85rem;
+}
+
+.bb-meetup__results-head a:hover {
+  color: var(--bb-bone);
+}
+
+.bb-meetup__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.bb-meetup__card {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1.25rem 0;
+  border-bottom: 1px solid var(--bb-line);
+  animation: bb-dash-rise 0.5s ease both;
+}
+
+.bb-meetup__card:nth-child(2) { animation-delay: 0.05s; }
+.bb-meetup__card:nth-child(3) { animation-delay: 0.1s; }
+.bb-meetup__card:nth-child(4) { animation-delay: 0.15s; }
+.bb-meetup__card:nth-child(5) { animation-delay: 0.2s; }
+
+@media (min-width: 720px) {
+  .bb-meetup__card {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+}
+
+.bb-meetup__card-link {
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr);
+  gap: 0.85rem 1rem;
+  text-decoration: none;
+  color: inherit;
+  min-width: 0;
+}
+
+@media (min-width: 640px) {
+  .bb-meetup__card-link {
+    grid-template-columns: 3.25rem 8.5rem minmax(0, 1fr);
+  }
+}
+
+.bb-meetup__date {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding-top: 0.15rem;
+  line-height: 1;
+}
+
+.bb-meetup__month {
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--bb-brass-hot);
+  font-weight: 700;
+}
+
+.bb-meetup__day {
+  font-family: var(--bb-font-display);
+  font-size: 1.55rem;
+  font-weight: 700;
+  color: var(--bb-bone);
+  margin-top: 0.25rem;
+}
+
+.bb-meetup__media {
+  display: none;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  background: var(--bb-ink-soft);
+}
+
+@media (min-width: 640px) {
+  .bb-meetup__media {
+    display: block;
+  }
+}
+
+.bb-meetup__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 320ms ease;
+}
+
+.bb-meetup__card-link:hover .bb-meetup__media img {
+  transform: scale(1.04);
+}
+
+.bb-meetup__body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+}
+
+.bb-meetup__body h2 {
+  font-family: var(--bb-font-display);
+  font-size: 1.15rem;
+  letter-spacing: -0.02em;
+  margin: 0.15rem 0 0;
+  line-height: 1.2;
+  color: var(--bb-bone);
+  transition: color 160ms ease;
+}
+
+.bb-meetup__card-link:hover h2 {
+  color: var(--bb-brass-hot);
+}
+
+.bb-meetup__meta,
+.bb-meetup__venue,
+.bb-meetup__summary,
+.bb-meetup__going {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--bb-bone-muted);
+}
+
+.bb-meetup__meta {
+  color: var(--bb-brass-hot);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.bb-meetup__summary {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.bb-meetup__going {
+  font-size: 0.82rem;
+  opacity: 0.9;
+}
+
+.bb-meetup__cta {
+  display: flex;
+  justify-content: flex-start;
+}
+
+@media (min-width: 720px) {
+  .bb-meetup__cta {
+    justify-content: flex-end;
+  }
+}
+
+.bb-meetup__empty {
+  padding: 2rem 0;
+}
+
+.bb-meetup__empty h2 {
+  font-family: var(--bb-font-display);
+  margin: 0 0 0.5rem;
+}
+
+.bb-meetup__empty p {
+  color: var(--bb-bone-muted);
+  margin: 0 0 1rem;
+  max-width: 28rem;
+}
+
+/* Hide default WooCommerce chrome on event shop */
+.bb-shop-events .woocommerce-products-header,
+.bb-shop-events .woocommerce-result-count,
+.bb-shop-events .woocommerce-ordering,
+.bb-shop-events ul.products,
+.bb-shop-events .widget-area,
+.bb-shop-events #secondary {
+  display: none !important;
+}
+
+.screen-reader-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

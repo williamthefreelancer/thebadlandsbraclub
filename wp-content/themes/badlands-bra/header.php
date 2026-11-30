@@ -31,6 +31,10 @@ $bb_members_chrome = $bb_is_account && is_user_logged_in();
 			>
 		</a>
 		<nav class="landing-nav__actions" aria-label="<?php esc_attr_e('Primary', 'badlands-bra'); ?>">
+			<?php
+			$bb_shop = function_exists('wc_get_page_permalink') ? wc_get_page_permalink('shop') : home_url('/shop/');
+			?>
+			<a class="landing-nav__link" href="<?php echo esc_url(is_string($bb_shop) && $bb_shop !== '' ? $bb_shop : home_url('/shop/')); ?>"><?php esc_html_e('Events', 'badlands-bra'); ?></a>
 			<?php if (is_user_logged_in()) : ?>
 				<a class="landing-nav__link" href="<?php echo esc_url(badlands_bra_my_account_url()); ?>"><?php esc_html_e('Members', 'badlands-bra'); ?></a>
 			<?php else : ?>

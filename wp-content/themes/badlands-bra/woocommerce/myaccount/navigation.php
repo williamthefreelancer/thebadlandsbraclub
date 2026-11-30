@@ -23,11 +23,19 @@ if ($status === 'approved') {
 $groups = [
 	'nights' => [
 		'label' => __('Nights', 'badlands-bra'),
-		'keys'  => ['dashboard', 'discover', 'calendar', 'my-bookings', 'invitations'],
+		'keys'  => ['dashboard', 'feed', 'discover', 'calendar', 'my-bookings', 'invitations'],
+	],
+	'community' => [
+		'label' => __('Community', 'badlands-bra'),
+		'keys'  => ['forums'],
 	],
 	'club'   => [
 		'label' => __('Club', 'badlands-bra'),
-		'keys'  => ['membership', 'house-guide', 'help'],
+		'keys'  => ['membership', 'subscription-request', 'house-guide', 'help'],
+	],
+	'settings' => [
+		'label' => __('Settings', 'badlands-bra'),
+		'keys'  => ['profile-settings', 'account-settings'],
 	],
 ];
 

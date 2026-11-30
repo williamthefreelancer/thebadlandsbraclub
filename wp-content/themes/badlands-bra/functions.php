@@ -9,7 +9,7 @@ if (!defined('ABSPATH')) {
 	exit;
 }
 
-define('BADLANDS_BRA_VERSION', '1.6.0');
+define('BADLANDS_BRA_VERSION', '1.7.1');
 
 require_once get_template_directory() . '/inc/membership.php';
 require_once get_template_directory() . '/inc/events.php';
@@ -18,6 +18,7 @@ require_once get_template_directory() . '/inc/woocommerce-account.php';
 require_once get_template_directory() . '/inc/funnel.php';
 require_once get_template_directory() . '/inc/event-cpt.php';
 require_once get_template_directory() . '/inc/event-thank-you.php';
+require_once get_template_directory() . '/inc/community.php';
 
 /**
  * Featured apply-now event.
@@ -181,6 +182,24 @@ function badlands_bra_scripts(): void {
 			[],
 			BADLANDS_BRA_VERSION,
 			true
+		);
+	}
+
+	$is_shop = (function_exists('is_shop') && is_shop())
+		|| is_page_template('page-templates/template-events-shop.php')
+		|| is_page('shop');
+	if ($is_shop || is_post_type_archive('bb_event')) {
+		wp_enqueue_style(
+			'badlands-bra-members',
+			get_template_directory_uri() . '/assets/css/members.css',
+			['badlands-bra-theme'],
+			BADLANDS_BRA_VERSION
+		);
+		wp_enqueue_style(
+			'badlands-bra-meetup',
+			get_template_directory_uri() . '/assets/css/meetup.css',
+			['badlands-bra-members'],
+			BADLANDS_BRA_VERSION
 		);
 	}
 }
