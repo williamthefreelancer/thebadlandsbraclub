@@ -47,27 +47,39 @@ $logo = badlands_bra_asset('icons/female-body-icon.svg');
 		<div class="home-section__inner home-reveal">
 			<h2 class="home-section__title"><?php esc_html_e('Who this is for — and who it is not', 'badlands-bra'); ?></h2>
 			<p class="home-section__lede"><?php esc_html_e('Badlands Bra is selective on purpose. Read both sides before you apply.', 'badlands-bra'); ?></p>
-			<div class="home-split">
-				<div>
-					<h3><?php esc_html_e('Who this is for', 'badlands-bra'); ?></h3>
-					<ul class="home-list">
-						<li><?php esc_html_e('Adults exploring ethical non-monogamy with clarity and consent', 'badlands-bra'); ?></li>
-						<li><?php esc_html_e('Women who want a private, curated ENM social circle', 'badlands-bra'); ?></li>
-						<li><?php esc_html_e('A small number of men who communicate directly and respect the room', 'badlands-bra'); ?></li>
-						<li><?php esc_html_e('People who say what they mean and follow through', 'badlands-bra'); ?></li>
-						<li><?php esc_html_e('Newcomers ready to learn the culture without performing for attention', 'badlands-bra'); ?></li>
-					</ul>
-				</div>
-				<div>
-					<h3><?php esc_html_e('Who this is not for', 'badlands-bra'); ?></h3>
-					<ul class="home-list home-list--muted">
-						<li><?php esc_html_e('Anyone under 21', 'badlands-bra'); ?></li>
-						<li><?php esc_html_e('People seeking a public dating app energy or endless swipe culture', 'badlands-bra'); ?></li>
-						<li><?php esc_html_e('Those who treat ENM as a loophole for dishonesty or pressure', 'badlands-bra'); ?></li>
-						<li><?php esc_html_e('Drama, entitlement, or boundary-testing as a personality', 'badlands-bra'); ?></li>
-						<li><?php esc_html_e('Anyone unwilling to follow dress code, consent, and club rules', 'badlands-bra'); ?></li>
-					</ul>
-				</div>
+			<div class="home-accordion" data-home-accordion>
+				<details class="home-accordion__item" open>
+					<summary>
+						<span class="home-accordion__label"><?php esc_html_e('Who this is for', 'badlands-bra'); ?></span>
+						<span class="home-accordion__hint"><?php esc_html_e('Clarity & consent', 'badlands-bra'); ?></span>
+						<span class="home-accordion__icon" aria-hidden="true"></span>
+					</summary>
+					<div class="home-accordion__body">
+						<ul class="home-list">
+							<li><?php esc_html_e('Adults exploring ethical non-monogamy with clarity and consent', 'badlands-bra'); ?></li>
+							<li><?php esc_html_e('Women who want a private, curated ENM social circle', 'badlands-bra'); ?></li>
+							<li><?php esc_html_e('A small number of men who communicate directly and respect the room', 'badlands-bra'); ?></li>
+							<li><?php esc_html_e('People who say what they mean and follow through', 'badlands-bra'); ?></li>
+							<li><?php esc_html_e('Newcomers ready to learn the culture without performing for attention', 'badlands-bra'); ?></li>
+						</ul>
+					</div>
+				</details>
+				<details class="home-accordion__item">
+					<summary>
+						<span class="home-accordion__label"><?php esc_html_e('Who this is not for', 'badlands-bra'); ?></span>
+						<span class="home-accordion__hint"><?php esc_html_e('Read before you apply', 'badlands-bra'); ?></span>
+						<span class="home-accordion__icon" aria-hidden="true"></span>
+					</summary>
+					<div class="home-accordion__body">
+						<ul class="home-list home-list--muted">
+							<li><?php esc_html_e('Anyone under 21', 'badlands-bra'); ?></li>
+							<li><?php esc_html_e('People seeking a public dating app energy or endless swipe culture', 'badlands-bra'); ?></li>
+							<li><?php esc_html_e('Those who treat ENM as a loophole for dishonesty or pressure', 'badlands-bra'); ?></li>
+							<li><?php esc_html_e('Drama, entitlement, or boundary-testing as a personality', 'badlands-bra'); ?></li>
+							<li><?php esc_html_e('Anyone unwilling to follow dress code, consent, and club rules', 'badlands-bra'); ?></li>
+						</ul>
+					</div>
+				</details>
 			</div>
 		</div>
 	</section>
