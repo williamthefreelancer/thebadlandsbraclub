@@ -125,40 +125,40 @@ $logo = badlands_bra_asset('icons/female-body-icon.svg');
 
 				<?php if ($featured_gathering) : ?>
 					<article class="home-event-lead">
-						<div class="home-event-lead__rail" aria-hidden="true"></div>
-						<div class="home-event-lead__body">
-							<div class="home-event-lead__meta-row">
-								<span class="home-event-card__chip home-event-card__chip--<?php echo esc_attr($featured_gathering['audience']); ?>">
-									<?php echo esc_html(badlands_bra_gathering_audience_label($featured_gathering['audience'])); ?>
-								</span>
-								<span class="home-event-lead__tag"><?php esc_html_e('Featured night', 'badlands-bra'); ?></span>
-							</div>
-							<h3 class="home-event-lead__title"><?php echo esc_html($featured_gathering['name']); ?></h3>
-							<p class="home-event-lead__summary"><?php echo esc_html($featured_gathering['summary']); ?></p>
-							<p class="home-event-lead__facts">
-								<span><?php echo esc_html($featured_gathering['date']); ?></span>
-								<span class="home-event-lead__dot" aria-hidden="true"></span>
-								<span><?php echo esc_html($featured_gathering['venue']); ?></span>
-							</p>
-						</div>
+						<p class="home-event-lead__eyebrow">
+							<span><?php esc_html_e('Featured night', 'badlands-bra'); ?></span>
+							<span aria-hidden="true">·</span>
+							<span><?php echo esc_html(badlands_bra_gathering_audience_label($featured_gathering['audience'])); ?></span>
+						</p>
+						<h3 class="home-event-lead__title"><?php echo esc_html($featured_gathering['name']); ?></h3>
+						<p class="home-event-lead__summary"><?php echo esc_html($featured_gathering['summary']); ?></p>
+						<p class="home-event-lead__facts">
+							<span><?php echo esc_html($featured_gathering['date']); ?></span>
+							<span aria-hidden="true">·</span>
+							<span><?php echo esc_html($featured_gathering['venue']); ?></span>
+						</p>
 					</article>
 				<?php endif; ?>
 
 				<?php if ($other_gatherings) : ?>
-					<ul class="home-event-grid">
+					<ul class="home-event-list">
 						<?php foreach ($other_gatherings as $index => $gathering) : ?>
-							<li class="home-event-card">
-								<span class="home-event-card__index" aria-hidden="true"><?php echo esc_html(str_pad((string) ($index + 2), 2, '0', STR_PAD_LEFT)); ?></span>
-								<span class="home-event-card__chip home-event-card__chip--<?php echo esc_attr($gathering['audience']); ?>">
-									<?php echo esc_html(badlands_bra_gathering_audience_label($gathering['audience'])); ?>
-								</span>
-								<h4 class="home-event-card__title"><?php echo esc_html($gathering['name']); ?></h4>
-								<p class="home-event-card__summary"><?php echo esc_html($gathering['summary']); ?></p>
-								<p class="home-event-card__facts">
-									<span><?php echo esc_html($gathering['date']); ?></span>
-									<span aria-hidden="true">·</span>
-									<span><?php echo esc_html($gathering['venue']); ?></span>
-								</p>
+							<li class="home-event-item">
+								<span class="home-event-item__index" aria-hidden="true"><?php echo esc_html(str_pad((string) ($index + 2), 2, '0', STR_PAD_LEFT)); ?></span>
+								<div class="home-event-item__body">
+									<div class="home-event-item__head">
+										<h4 class="home-event-item__title"><?php echo esc_html($gathering['name']); ?></h4>
+										<span class="home-event-item__audience home-event-item__audience--<?php echo esc_attr($gathering['audience']); ?>">
+											<?php echo esc_html(badlands_bra_gathering_audience_label($gathering['audience'])); ?>
+										</span>
+									</div>
+									<p class="home-event-item__summary"><?php echo esc_html($gathering['summary']); ?></p>
+									<p class="home-event-item__facts">
+										<span><?php echo esc_html($gathering['date']); ?></span>
+										<span aria-hidden="true">·</span>
+										<span><?php echo esc_html($gathering['venue']); ?></span>
+									</p>
+								</div>
 							</li>
 						<?php endforeach; ?>
 					</ul>
