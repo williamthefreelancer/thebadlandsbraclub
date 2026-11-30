@@ -23,8 +23,13 @@ $logo = badlands_bra_asset('icons/female-body-icon.svg');
 		</div>
 		<div class="home-hero__content">
 			<p class="home-hero__brand">
-				<img src="<?php echo esc_url($logo); ?>" alt="" class="home-hero__logo" width="56" height="83">
-				<span><?php echo esc_html(get_bloginfo('name')); ?></span>
+				<img
+					src="<?php echo esc_url($logo); ?>"
+					alt="<?php echo esc_attr(get_bloginfo('name')); ?>"
+					class="home-hero__logo"
+					width="40"
+					height="59"
+				>
 			</p>
 			<h1 class="home-hero__headline">
 				<?php esc_html_e('Private membership for people who live ENM with intention.', 'badlands-bra'); ?>
