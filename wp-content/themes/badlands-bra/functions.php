@@ -9,7 +9,7 @@ if (!defined('ABSPATH')) {
 	exit;
 }
 
-define('BADLANDS_BRA_VERSION', '1.2.6');
+define('BADLANDS_BRA_VERSION', '1.2.7');
 
 require_once get_template_directory() . '/inc/membership.php';
 require_once get_template_directory() . '/inc/events.php';
