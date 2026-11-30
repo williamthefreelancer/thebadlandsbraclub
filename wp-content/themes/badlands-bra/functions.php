@@ -9,7 +9,7 @@ if (!defined('ABSPATH')) {
 	exit;
 }
 
-define('BADLANDS_BRA_VERSION', '1.2.4');
+define('BADLANDS_BRA_VERSION', '1.2.5');
 
 require_once get_template_directory() . '/inc/membership.php';
 require_once get_template_directory() . '/inc/events.php';
@@ -62,7 +62,7 @@ function badlands_bra_upcoming_gatherings(): array {
 		[
 			'id'       => 'harrisburg-cookout',
 			'name'     => 'The Harrisburg Adventurous Cookout',
-			'audience' => 'all',
+			'audience' => 'members',
 			'date'     => __('Seasonal', 'badlands-bra'),
 			'venue'    => __('Harrisburg area', 'badlands-bra'),
 			'summary'  => __('Open-air chemistry, long tables, and a night that starts with intention.', 'badlands-bra'),
@@ -70,7 +70,7 @@ function badlands_bra_upcoming_gatherings(): array {
 		[
 			'id'       => 'crops-n-bras',
 			'name'     => "Crops N' Bras",
-			'audience' => 'all',
+			'audience' => 'members',
 			'date'     => __('Dress-code night', 'badlands-bra'),
 			'venue'    => __('Club floor', 'badlands-bra'),
 			'summary'  => __('Crop tops, micro shorts, and consent-forward energy on the floor.', 'badlands-bra'),
@@ -86,7 +86,7 @@ function badlands_bra_upcoming_gatherings(): array {
 		[
 			'id'       => 'interstate-party-bus',
 			'name'     => 'The Interstate Party Bus Route',
-			'audience' => 'all',
+			'audience' => 'members',
 			'date'     => __('Rolling dates', 'badlands-bra'),
 			'venue'    => __('NC ↔ MA', 'badlands-bra'),
 			'summary'  => __('A moving night between corridors — seats limited, standards not.', 'badlands-bra'),
@@ -94,7 +94,7 @@ function badlands_bra_upcoming_gatherings(): array {
 		[
 			'id'       => '781-tell-me-fest',
 			'name'     => 'The 781-Tell Me Fest',
-			'audience' => 'all',
+			'audience' => 'members',
 			'date'     => __('Massachusetts', 'badlands-bra'),
 			'venue'    => __('781 area', 'badlands-bra'),
 			'summary'  => __('Radical honesty as the main act. Say it clear, or do not say it.', 'badlands-bra'),

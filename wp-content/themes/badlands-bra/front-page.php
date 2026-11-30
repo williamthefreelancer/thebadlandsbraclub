@@ -103,167 +103,198 @@ $logo = badlands_bra_asset('icons/female-body-icon.svg');
 		</div>
 	</section>
 
-	<section class="home-section" id="gatherings">
+	<section class="home-section home-section--nights" id="gatherings">
 		<div class="home-section__inner home-reveal">
-			<h2 class="home-section__title"><?php esc_html_e('Gatherings, dress code & club rules', 'badlands-bra'); ?></h2>
-			<p class="home-section__lede"><?php esc_html_e('How nights run. Specific dates land in your account after admission details arrive.', 'badlands-bra'); ?></p>
+			<header class="home-nights-intro">
+				<p class="home-eyebrow"><?php esc_html_e('On the calendar', 'badlands-bra'); ?></p>
+				<h2 class="home-section__title"><?php esc_html_e('Gatherings, dress code & club rules', 'badlands-bra'); ?></h2>
+				<p class="home-section__lede"><?php esc_html_e('How nights run. Specific dates land in your account after admission details arrive.', 'badlands-bra'); ?></p>
+			</header>
+
+			<?php
+			$featured_gathering = $gatherings[0] ?? null;
+			$other_gatherings = array_slice($gatherings, 1);
+			?>
 
 			<div class="home-gatherings">
-				<div class="home-gatherings__head">
-					<h3><?php esc_html_e('Upcoming gatherings', 'badlands-bra'); ?></h3>
-					<p><?php esc_html_e('Browse the rooms first. Exact times and addresses stay private until after purchase.', 'badlands-bra'); ?></p>
+				<div class="home-block-kicker">
+					<span aria-hidden="true">01</span>
+					<span><?php esc_html_e('Upcoming gatherings', 'badlands-bra'); ?></span>
 				</div>
-				<ul class="home-event-grid">
-					<?php foreach ($gatherings as $index => $gathering) : ?>
-						<li class="home-event-card<?php echo $index === 0 ? ' home-event-card--featured' : ''; ?>">
-							<div class="home-event-card__top">
+				<p class="home-block-note"><?php esc_html_e('Browse the rooms first. Exact times and addresses stay private until after purchase.', 'badlands-bra'); ?></p>
+
+				<?php if ($featured_gathering) : ?>
+					<article class="home-event-lead">
+						<div class="home-event-lead__rail" aria-hidden="true"></div>
+						<div class="home-event-lead__body">
+							<div class="home-event-lead__meta-row">
+								<span class="home-event-card__chip home-event-card__chip--<?php echo esc_attr($featured_gathering['audience']); ?>">
+									<?php echo esc_html(badlands_bra_gathering_audience_label($featured_gathering['audience'])); ?>
+								</span>
+								<span class="home-event-lead__tag"><?php esc_html_e('Featured night', 'badlands-bra'); ?></span>
+							</div>
+							<h3 class="home-event-lead__title"><?php echo esc_html($featured_gathering['name']); ?></h3>
+							<p class="home-event-lead__summary"><?php echo esc_html($featured_gathering['summary']); ?></p>
+							<p class="home-event-lead__facts">
+								<span><?php echo esc_html($featured_gathering['date']); ?></span>
+								<span class="home-event-lead__dot" aria-hidden="true"></span>
+								<span><?php echo esc_html($featured_gathering['venue']); ?></span>
+							</p>
+						</div>
+					</article>
+				<?php endif; ?>
+
+				<?php if ($other_gatherings) : ?>
+					<ul class="home-event-grid">
+						<?php foreach ($other_gatherings as $index => $gathering) : ?>
+							<li class="home-event-card">
+								<span class="home-event-card__index" aria-hidden="true"><?php echo esc_html(str_pad((string) ($index + 2), 2, '0', STR_PAD_LEFT)); ?></span>
 								<span class="home-event-card__chip home-event-card__chip--<?php echo esc_attr($gathering['audience']); ?>">
 									<?php echo esc_html(badlands_bra_gathering_audience_label($gathering['audience'])); ?>
 								</span>
-								<span class="home-event-card__index" aria-hidden="true"><?php echo esc_html(str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT)); ?></span>
-							</div>
-							<h4 class="home-event-card__title"><?php echo esc_html($gathering['name']); ?></h4>
-							<p class="home-event-card__summary"><?php echo esc_html($gathering['summary']); ?></p>
-							<dl class="home-event-card__meta">
-								<div>
-									<dt><?php esc_html_e('When', 'badlands-bra'); ?></dt>
-									<dd><?php echo esc_html($gathering['date']); ?></dd>
-								</div>
-								<div>
-									<dt><?php esc_html_e('Where', 'badlands-bra'); ?></dt>
-									<dd><?php echo esc_html($gathering['venue']); ?></dd>
-								</div>
-							</dl>
-						</li>
-					<?php endforeach; ?>
-				</ul>
+								<h4 class="home-event-card__title"><?php echo esc_html($gathering['name']); ?></h4>
+								<p class="home-event-card__summary"><?php echo esc_html($gathering['summary']); ?></p>
+								<p class="home-event-card__facts">
+									<span><?php echo esc_html($gathering['date']); ?></span>
+									<span aria-hidden="true">·</span>
+									<span><?php echo esc_html($gathering['venue']); ?></span>
+								</p>
+							</li>
+						<?php endforeach; ?>
+					</ul>
+				<?php endif; ?>
 			</div>
 
 			<div class="home-standards" data-home-standards>
-				<div class="home-standards__head">
-					<h3><?php esc_html_e('Dress code & club rules', 'badlands-bra'); ?></h3>
-					<p><?php esc_html_e('Pick a lane, then open the panels that apply to you. These are non-negotiable.', 'badlands-bra'); ?></p>
-				</div>
-
-				<div class="home-tabs" role="tablist" aria-label="<?php esc_attr_e('Dress code and club rules', 'badlands-bra'); ?>">
-					<button
-						type="button"
-						class="home-tabs__btn is-active"
-						role="tab"
-						id="home-tab-dress"
-						aria-selected="true"
-						aria-controls="home-panel-dress"
-						data-home-tab="dress"
-					>
-						<?php esc_html_e('Dress code', 'badlands-bra'); ?>
-					</button>
-					<button
-						type="button"
-						class="home-tabs__btn"
-						role="tab"
-						id="home-tab-rules"
-						aria-selected="false"
-						aria-controls="home-panel-rules"
-						data-home-tab="rules"
-						tabindex="-1"
-					>
-						<?php esc_html_e('Club rules', 'badlands-bra'); ?>
-					</button>
-				</div>
-
-				<div
-					class="home-tab-panel is-active"
-					id="home-panel-dress"
-					role="tabpanel"
-					aria-labelledby="home-tab-dress"
-					data-home-panel="dress"
-				>
-					<div class="home-accordion" data-home-accordion>
-						<details class="home-accordion__item" open>
-							<summary>
-								<span class="home-accordion__label"><?php esc_html_e('For her', 'badlands-bra'); ?></span>
-								<span class="home-accordion__hint"><?php esc_html_e('Crops, micro, pink energy', 'badlands-bra'); ?></span>
-								<span class="home-accordion__icon" aria-hidden="true"></span>
-							</summary>
-							<div class="home-accordion__body">
-								<ul class="home-list">
-									<li><?php esc_html_e('Brandy Melville cropped sweaters', 'badlands-bra'); ?></li>
-									<li><?php esc_html_e('Truly Madly Deeply flower crop top', 'badlands-bra'); ?></li>
-									<li><?php esc_html_e('EXPRESS: white crop top', 'badlands-bra'); ?></li>
-									<li><?php esc_html_e("LEVI's: micro shorts", 'badlands-bra'); ?></li>
-									<li><?php esc_html_e("PINK Victoria's Secret bras (animal print — zebra or leopard) and any color of panties from Victoria's Secret", 'badlands-bra'); ?></li>
-									<li><?php esc_html_e('Navel pierced on belly button', 'badlands-bra'); ?></li>
-									<li><?php esc_html_e('Sweatpants: Nike or Champion', 'badlands-bra'); ?></li>
-									<li><?php esc_html_e('LOVE PINK booty shorts', 'badlands-bra'); ?></li>
-									<li><?php esc_html_e('Business casual', 'badlands-bra'); ?></li>
-								</ul>
-							</div>
-						</details>
-						<details class="home-accordion__item">
-							<summary>
-								<span class="home-accordion__label"><?php esc_html_e('For him', 'badlands-bra'); ?></span>
-								<span class="home-accordion__hint"><?php esc_html_e('Show up sharp', 'badlands-bra'); ?></span>
-								<span class="home-accordion__icon" aria-hidden="true"></span>
-							</summary>
-							<div class="home-accordion__body">
-								<ul class="home-list">
-									<li><?php esc_html_e('Come your best all the time.', 'badlands-bra'); ?></li>
-								</ul>
-							</div>
-						</details>
+				<div class="home-standards__intro">
+					<div class="home-block-kicker">
+						<span aria-hidden="true">02</span>
+						<span><?php esc_html_e('Dress code & club rules', 'badlands-bra'); ?></span>
 					</div>
+					<p class="home-block-note"><?php esc_html_e('Pick a lane, then open the panels that apply to you. These are non-negotiable.', 'badlands-bra'); ?></p>
 				</div>
 
-				<div
-					class="home-tab-panel"
-					id="home-panel-rules"
-					role="tabpanel"
-					aria-labelledby="home-tab-rules"
-					data-home-panel="rules"
-					hidden
-				>
-					<div class="home-accordion" data-home-accordion>
-						<details class="home-accordion__item" open>
-							<summary>
-								<span class="home-accordion__label"><?php esc_html_e('For her', 'badlands-bra'); ?></span>
-								<span class="home-accordion__hint"><?php esc_html_e('Presence, clarity, no fluff', 'badlands-bra'); ?></span>
-								<span class="home-accordion__icon" aria-hidden="true"></span>
-							</summary>
-							<div class="home-accordion__body">
-								<ul class="home-list">
-									<li><?php esc_html_e('Must come dressed very sexy and very sexually bonafide.', 'badlands-bra'); ?></li>
-									<li><?php esc_html_e('Platonic friendships are banned.', 'badlands-bra'); ?></li>
-									<li><?php esc_html_e('You can get to know the host that runs the program and the other people that join — just do not waste time.', 'badlands-bra'); ?></li>
-									<li><?php esc_html_e('You are not pressured to do anything you do not want to do. Simply say yes or no — not maybe, not “I am not sure.”', 'badlands-bra'); ?></li>
-								</ul>
-							</div>
-						</details>
-						<details class="home-accordion__item">
-							<summary>
-								<span class="home-accordion__label"><?php esc_html_e('For him', 'badlands-bra'); ?></span>
-								<span class="home-accordion__hint"><?php esc_html_e('Rare seats, high bar', 'badlands-bra'); ?></span>
-								<span class="home-accordion__icon" aria-hidden="true"></span>
-							</summary>
-							<div class="home-accordion__body">
-								<ul class="home-list">
-									<li><?php esc_html_e('2 males can join one time, every 2 years. They have to bring sexy, real women who are willing to highly engage in sexual chemistry between each other in the near future.', 'badlands-bra'); ?></li>
-									<li><?php esc_html_e('Do not push anyone to like you, or get mad / flip out of character because they said no to this relationship.', 'badlands-bra'); ?></li>
-									<li><?php esc_html_e('Not willing to comply with these rules will immediately get you blocked and have to leave for good.', 'badlands-bra'); ?></li>
-								</ul>
-							</div>
-						</details>
-						<details class="home-accordion__item">
-							<summary>
-								<span class="home-accordion__label"><?php esc_html_e('For everyone', 'badlands-bra'); ?></span>
-								<span class="home-accordion__hint"><?php esc_html_e('Radical honesty', 'badlands-bra'); ?></span>
-								<span class="home-accordion__icon" aria-hidden="true"></span>
-							</summary>
-							<div class="home-accordion__body">
-								<ul class="home-list">
-									<li><?php esc_html_e('Radical honesty is a requirement (no exceptions). Fail to do so and you will get blocked or have to leave for good.', 'badlands-bra'); ?></li>
-								</ul>
-							</div>
-						</details>
+				<div class="home-standards__shell">
+					<div class="home-tabs" role="tablist" aria-label="<?php esc_attr_e('Dress code and club rules', 'badlands-bra'); ?>">
+						<button
+							type="button"
+							class="home-tabs__btn is-active"
+							role="tab"
+							id="home-tab-dress"
+							aria-selected="true"
+							aria-controls="home-panel-dress"
+							data-home-tab="dress"
+						>
+							<?php esc_html_e('Dress code', 'badlands-bra'); ?>
+						</button>
+						<button
+							type="button"
+							class="home-tabs__btn"
+							role="tab"
+							id="home-tab-rules"
+							aria-selected="false"
+							aria-controls="home-panel-rules"
+							data-home-tab="rules"
+							tabindex="-1"
+						>
+							<?php esc_html_e('Club rules', 'badlands-bra'); ?>
+						</button>
+					</div>
+
+					<div
+						class="home-tab-panel is-active"
+						id="home-panel-dress"
+						role="tabpanel"
+						aria-labelledby="home-tab-dress"
+						data-home-panel="dress"
+					>
+						<div class="home-accordion" data-home-accordion>
+							<details class="home-accordion__item" open>
+								<summary>
+									<span class="home-accordion__label"><?php esc_html_e('For her', 'badlands-bra'); ?></span>
+									<span class="home-accordion__hint"><?php esc_html_e('Crops, micro, pink energy', 'badlands-bra'); ?></span>
+									<span class="home-accordion__icon" aria-hidden="true"></span>
+								</summary>
+								<div class="home-accordion__body">
+									<ul class="home-list">
+										<li><?php esc_html_e('Brandy Melville cropped sweaters', 'badlands-bra'); ?></li>
+										<li><?php esc_html_e('Truly Madly Deeply flower crop top', 'badlands-bra'); ?></li>
+										<li><?php esc_html_e('EXPRESS: white crop top', 'badlands-bra'); ?></li>
+										<li><?php esc_html_e("LEVI's: micro shorts", 'badlands-bra'); ?></li>
+										<li><?php esc_html_e("PINK Victoria's Secret bras (animal print — zebra or leopard) and any color of panties from Victoria's Secret", 'badlands-bra'); ?></li>
+										<li><?php esc_html_e('Navel pierced on belly button', 'badlands-bra'); ?></li>
+										<li><?php esc_html_e('Sweatpants: Nike or Champion', 'badlands-bra'); ?></li>
+										<li><?php esc_html_e('LOVE PINK booty shorts', 'badlands-bra'); ?></li>
+										<li><?php esc_html_e('Business casual', 'badlands-bra'); ?></li>
+									</ul>
+								</div>
+							</details>
+							<details class="home-accordion__item">
+								<summary>
+									<span class="home-accordion__label"><?php esc_html_e('For him', 'badlands-bra'); ?></span>
+									<span class="home-accordion__hint"><?php esc_html_e('Show up sharp', 'badlands-bra'); ?></span>
+									<span class="home-accordion__icon" aria-hidden="true"></span>
+								</summary>
+								<div class="home-accordion__body">
+									<ul class="home-list">
+										<li><?php esc_html_e('Come your best all the time.', 'badlands-bra'); ?></li>
+									</ul>
+								</div>
+							</details>
+						</div>
+					</div>
+
+					<div
+						class="home-tab-panel"
+						id="home-panel-rules"
+						role="tabpanel"
+						aria-labelledby="home-tab-rules"
+						data-home-panel="rules"
+						hidden
+					>
+						<div class="home-accordion" data-home-accordion>
+							<details class="home-accordion__item" open>
+								<summary>
+									<span class="home-accordion__label"><?php esc_html_e('For her', 'badlands-bra'); ?></span>
+									<span class="home-accordion__hint"><?php esc_html_e('Presence, clarity, no fluff', 'badlands-bra'); ?></span>
+									<span class="home-accordion__icon" aria-hidden="true"></span>
+								</summary>
+								<div class="home-accordion__body">
+									<ul class="home-list">
+										<li><?php esc_html_e('Must come dressed very sexy and very sexually bonafide.', 'badlands-bra'); ?></li>
+										<li><?php esc_html_e('Platonic friendships are banned.', 'badlands-bra'); ?></li>
+										<li><?php esc_html_e('You can get to know the host that runs the program and the other people that join — just do not waste time.', 'badlands-bra'); ?></li>
+										<li><?php esc_html_e('You are not pressured to do anything you do not want to do. Simply say yes or no — not maybe, not “I am not sure.”', 'badlands-bra'); ?></li>
+									</ul>
+								</div>
+							</details>
+							<details class="home-accordion__item">
+								<summary>
+									<span class="home-accordion__label"><?php esc_html_e('For him', 'badlands-bra'); ?></span>
+									<span class="home-accordion__hint"><?php esc_html_e('Rare seats, high bar', 'badlands-bra'); ?></span>
+									<span class="home-accordion__icon" aria-hidden="true"></span>
+								</summary>
+								<div class="home-accordion__body">
+									<ul class="home-list">
+										<li><?php esc_html_e('2 males can join one time, every 2 years. They have to bring sexy, real women who are willing to highly engage in sexual chemistry between each other in the near future.', 'badlands-bra'); ?></li>
+										<li><?php esc_html_e('Do not push anyone to like you, or get mad / flip out of character because they said no to this relationship.', 'badlands-bra'); ?></li>
+										<li><?php esc_html_e('Not willing to comply with these rules will immediately get you blocked and have to leave for good.', 'badlands-bra'); ?></li>
+									</ul>
+								</div>
+							</details>
+							<details class="home-accordion__item">
+								<summary>
+									<span class="home-accordion__label"><?php esc_html_e('For everyone', 'badlands-bra'); ?></span>
+									<span class="home-accordion__hint"><?php esc_html_e('Radical honesty', 'badlands-bra'); ?></span>
+									<span class="home-accordion__icon" aria-hidden="true"></span>
+								</summary>
+								<div class="home-accordion__body">
+									<ul class="home-list">
+										<li><?php esc_html_e('Radical honesty is a requirement (no exceptions). Fail to do so and you will get blocked or have to leave for good.', 'badlands-bra'); ?></li>
+									</ul>
+								</div>
+							</details>
+						</div>
 					</div>
 				</div>
 			</div>

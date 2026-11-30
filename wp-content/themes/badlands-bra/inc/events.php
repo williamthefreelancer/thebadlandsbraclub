@@ -31,7 +31,7 @@ function badlands_bra_member_events(): array {
 		[
 			'id'       => 'harrisburg-cookout',
 			'name'     => 'The Harrisburg Adventurous Cookout',
-			'audience' => 'all',
+			'audience' => 'members',
 			'date'     => 'TBD',
 			'time'     => '',
 			'venue'    => 'Harrisburg area',
@@ -41,7 +41,7 @@ function badlands_bra_member_events(): array {
 		[
 			'id'       => 'crops-n-bras',
 			'name'     => "Crops N' Bras",
-			'audience' => 'all',
+			'audience' => 'members',
 			'date'     => 'TBD',
 			'time'     => '',
 			'venue'    => 'Club floor',
