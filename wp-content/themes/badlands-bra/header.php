@@ -14,7 +14,12 @@ if (!defined('ABSPATH')) {
 </head>
 <body <?php body_class('landing'); ?>>
 <?php wp_body_open(); ?>
-<div class="landing" style="min-height:100svh;display:flex;flex-direction:column;">
+<?php
+$bb_is_account = function_exists('is_account_page') && is_account_page();
+$bb_members_chrome = $bb_is_account && is_user_logged_in();
+?>
+<div class="landing<?php echo $bb_members_chrome ? ' landing--members' : ''; ?>" style="min-height:100svh;display:flex;flex-direction:column;">
+	<?php if (!$bb_members_chrome) : ?>
 	<header class="landing-nav">
 		<a class="landing-nav__brand" href="<?php echo esc_url(home_url('/')); ?>" aria-label="<?php echo esc_attr(get_bloginfo('name') . ' home'); ?>">
 			<img
@@ -26,8 +31,13 @@ if (!defined('ABSPATH')) {
 			>
 		</a>
 		<nav class="landing-nav__actions" aria-label="<?php esc_attr_e('Primary', 'badlands-bra'); ?>">
-			<a class="landing-nav__link" href="<?php echo esc_url(badlands_bra_page_url('sign-in')); ?>"><?php esc_html_e('Sign in', 'badlands-bra'); ?></a>
-			<a class="landing-nav__cta" href="<?php echo esc_url(badlands_bra_page_url('apply')); ?>"><?php esc_html_e('Apply', 'badlands-bra'); ?></a>
+			<?php if (is_user_logged_in()) : ?>
+				<a class="landing-nav__link" href="<?php echo esc_url(badlands_bra_my_account_url()); ?>"><?php esc_html_e('Members', 'badlands-bra'); ?></a>
+			<?php else : ?>
+				<a class="landing-nav__link" href="<?php echo esc_url(badlands_bra_page_url('sign-in')); ?>"><?php esc_html_e('Sign in', 'badlands-bra'); ?></a>
+				<a class="landing-nav__cta" href="<?php echo esc_url(badlands_bra_page_url('apply')); ?>"><?php esc_html_e('Apply', 'badlands-bra'); ?></a>
+			<?php endif; ?>
 		</nav>
 	</header>
+	<?php endif; ?>
 	<main style="flex:1;">

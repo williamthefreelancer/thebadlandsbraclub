@@ -230,3 +230,4 @@ function badlands_bra_account_assets(): void {
 	);
 }
 add_action('wp_enqueue_scripts', 'badlands_bra_account_assets', 20);
+

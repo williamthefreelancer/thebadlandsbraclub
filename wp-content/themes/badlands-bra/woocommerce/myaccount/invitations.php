@@ -11,16 +11,16 @@ $user_id = get_current_user_id();
 $invites = badlands_bra_get_user_invitations($user_id);
 ?>
 <div class="bb-dash">
-	<header class="bb-dash-hero-copy">
-		<p class="bb-dash-eyebrow"><?php esc_html_e('Invitations', 'badlands-bra'); ?></p>
+	<header class="bb-dash-page-head">
+		<p class="bb-dash-kicker"><?php esc_html_e('Invitations', 'badlands-bra'); ?></p>
 		<h1><?php esc_html_e('Accept a night', 'badlands-bra'); ?></h1>
-		<p class="bb-dash-sub"><?php esc_html_e('When William offers an invitation, accept it here at $97 per private gathering ticket — or buy the $1,000 / 12-month membership from Membership. Members-only nights still need William’s approval.', 'badlands-bra'); ?></p>
+		<p class="bb-dash-lede"><?php esc_html_e('When William offers an invitation, accept it here at $97 per private gathering — or join with the annual membership.', 'badlands-bra'); ?></p>
 	</header>
 
 	<?php if (!$invites) : ?>
-		<section class="bb-dash-panel">
+		<section class="bb-dash-empty">
 			<h2><?php esc_html_e('No invitations yet', 'badlands-bra'); ?></h2>
-			<p class="bb-dash-muted"><?php esc_html_e('You are on the waiting list. When an invitation is offered, it will appear here with a path to pay $97 for that single event.', 'badlands-bra'); ?></p>
+			<p class="bb-dash-lede"><?php esc_html_e('You are on the waiting list. Offered nights will appear here with a path to pay $97 for that single event.', 'badlands-bra'); ?></p>
 			<a class="home-btn home-btn--ghost" href="<?php echo esc_url(badlands_bra_my_account_url('membership')); ?>">
 				<?php esc_html_e('View membership path', 'badlands-bra'); ?>
 			</a>
@@ -54,7 +54,7 @@ $invites = badlands_bra_get_user_invitations($user_id);
 							<p><?php echo esc_html($note); ?></p>
 						<?php endif; ?>
 					</div>
-					<div class="bb-dash-next__actions">
+					<div class="bb-dash-hero__actions">
 						<?php if ($status === 'offered' || $status === '') : ?>
 							<a class="home-btn home-btn--primary" href="<?php echo esc_url(badlands_bra_event_admission_checkout_url($event_id, (int) $invite->ID)); ?>">
 								<?php esc_html_e('Accept · $97', 'badlands-bra'); ?>

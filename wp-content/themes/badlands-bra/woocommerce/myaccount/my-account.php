@@ -1,11 +1,16 @@
 <?php
 /**
- * My Account page layout — members shell.
+ * My Account page layout — members shell (logged in) or branded login.
  *
  * @package BadlandsBra
  */
 
 defined('ABSPATH') || exit;
+
+if (!is_user_logged_in()) {
+	wc_get_template('myaccount/form-login.php');
+	return;
+}
 
 do_action('woocommerce_before_account_navigation');
 ?>
