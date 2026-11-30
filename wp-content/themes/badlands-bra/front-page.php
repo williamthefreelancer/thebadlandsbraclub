@@ -123,46 +123,43 @@ $logo = badlands_bra_asset('icons/female-body-icon.svg');
 				</div>
 				<p class="home-block-note"><?php esc_html_e('Browse the rooms first. Exact times and addresses stay private until after purchase.', 'badlands-bra'); ?></p>
 
-				<?php if ($featured_gathering) : ?>
-					<article class="home-event-lead">
-						<p class="home-event-lead__eyebrow">
-							<span><?php esc_html_e('Featured night', 'badlands-bra'); ?></span>
-							<span aria-hidden="true">·</span>
-							<span><?php echo esc_html(badlands_bra_gathering_audience_label($featured_gathering['audience'])); ?></span>
-						</p>
-						<h3 class="home-event-lead__title"><?php echo esc_html($featured_gathering['name']); ?></h3>
-						<p class="home-event-lead__summary"><?php echo esc_html($featured_gathering['summary']); ?></p>
-						<p class="home-event-lead__facts">
-							<span><?php echo esc_html($featured_gathering['date']); ?></span>
-							<span aria-hidden="true">·</span>
-							<span><?php echo esc_html($featured_gathering['venue']); ?></span>
-						</p>
-					</article>
-				<?php endif; ?>
+				<div class="home-gatherings__board">
+					<?php if ($featured_gathering) : ?>
+						<article class="home-event-lead">
+							<p class="home-event-lead__eyebrow">
+								<span><?php esc_html_e('Featured night', 'badlands-bra'); ?></span>
+								<span aria-hidden="true">·</span>
+								<span><?php echo esc_html(badlands_bra_gathering_audience_label($featured_gathering['audience'])); ?></span>
+							</p>
+							<h3 class="home-event-lead__title"><?php echo esc_html($featured_gathering['name']); ?></h3>
+							<p class="home-event-lead__summary"><?php echo esc_html($featured_gathering['summary']); ?></p>
+							<p class="home-event-lead__facts">
+								<span><?php echo esc_html($featured_gathering['date']); ?></span>
+								<span aria-hidden="true">·</span>
+								<span><?php echo esc_html($featured_gathering['venue']); ?></span>
+							</p>
+						</article>
+					<?php endif; ?>
 
-				<?php if ($other_gatherings) : ?>
-					<ul class="home-event-list">
-						<?php foreach ($other_gatherings as $index => $gathering) : ?>
-							<li class="home-event-item">
-								<span class="home-event-item__index" aria-hidden="true"><?php echo esc_html(str_pad((string) ($index + 2), 2, '0', STR_PAD_LEFT)); ?></span>
-								<div class="home-event-item__body">
-									<div class="home-event-item__head">
-										<h4 class="home-event-item__title"><?php echo esc_html($gathering['name']); ?></h4>
-										<span class="home-event-item__audience home-event-item__audience--<?php echo esc_attr($gathering['audience']); ?>">
-											<?php echo esc_html(badlands_bra_gathering_audience_label($gathering['audience'])); ?>
-										</span>
-									</div>
-									<p class="home-event-item__summary"><?php echo esc_html($gathering['summary']); ?></p>
-									<p class="home-event-item__facts">
-										<span><?php echo esc_html($gathering['date']); ?></span>
-										<span aria-hidden="true">·</span>
-										<span><?php echo esc_html($gathering['venue']); ?></span>
-									</p>
-								</div>
-							</li>
-						<?php endforeach; ?>
-					</ul>
-				<?php endif; ?>
+					<?php if ($other_gatherings) : ?>
+						<div class="home-event-index">
+							<p class="home-event-index__label"><?php esc_html_e('Also on the calendar', 'badlands-bra'); ?></p>
+							<ol class="home-event-index__list">
+								<?php foreach ($other_gatherings as $index => $gathering) : ?>
+									<li class="home-event-index__item">
+										<span class="home-event-index__num" aria-hidden="true"><?php echo esc_html(str_pad((string) ($index + 2), 2, '0', STR_PAD_LEFT)); ?></span>
+										<h4 class="home-event-index__title"><?php echo esc_html($gathering['name']); ?></h4>
+										<p class="home-event-index__facts">
+											<span><?php echo esc_html($gathering['date']); ?></span>
+											<span aria-hidden="true">·</span>
+											<span><?php echo esc_html($gathering['venue']); ?></span>
+										</p>
+									</li>
+								<?php endforeach; ?>
+							</ol>
+						</div>
+					<?php endif; ?>
+				</div>
 			</div>
 
 			<div class="home-standards" data-home-standards>

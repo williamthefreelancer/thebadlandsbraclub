@@ -9,7 +9,7 @@ if (!defined('ABSPATH')) {
 	exit;
 }
 
-define('BADLANDS_BRA_VERSION', '1.2.7');
+define('BADLANDS_BRA_VERSION', '1.2.9');
 
 require_once get_template_directory() . '/inc/membership.php';
 require_once get_template_directory() . '/inc/events.php';
@@ -111,7 +111,7 @@ function badlands_bra_upcoming_gatherings(): array {
 }
 
 /**
- * Audience label for landing event cards.
+ * Audience label for landing gatherings.
  */
 function badlands_bra_gathering_audience_label(string $audience): string {
 	return match ($audience) {
