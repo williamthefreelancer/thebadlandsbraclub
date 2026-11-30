@@ -9,13 +9,14 @@ if (!defined('ABSPATH')) {
 	exit;
 }
 
-define('BADLANDS_BRA_VERSION', '1.7.1');
+define('BADLANDS_BRA_VERSION', '1.8.0');
 
 require_once get_template_directory() . '/inc/membership.php';
 require_once get_template_directory() . '/inc/events.php';
 require_once get_template_directory() . '/inc/subscriptions.php';
 require_once get_template_directory() . '/inc/woocommerce-account.php';
 require_once get_template_directory() . '/inc/funnel.php';
+require_once get_template_directory() . '/inc/checkout.php';
 require_once get_template_directory() . '/inc/event-cpt.php';
 require_once get_template_directory() . '/inc/event-thank-you.php';
 require_once get_template_directory() . '/inc/community.php';
