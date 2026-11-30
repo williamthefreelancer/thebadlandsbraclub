@@ -26,6 +26,8 @@ function badlands_bra_event_meta_fields(): array {
 		'_bb_event_dress_code'   => __('Dress code', 'badlands-bra'),
 		'_bb_event_requirements' => __('Requirements (immersive night)', 'badlands-bra'),
 		'_bb_event_description'  => __('Long description', 'badlands-bra'),
+		'_bb_event_thank_you_note' => __('Thank-you host note (optional banner)', 'badlands-bra'),
+		'_bb_event_next_steps'     => __('Thank-you next steps (one per line; blank = defaults)', 'badlands-bra'),
 	];
 }
 
@@ -128,6 +130,21 @@ function badlands_bra_maybe_seed_blank_events(): void {
 			update_post_meta((int) $id, '_bb_event_dress_code', __('Dress code shared with invitation / after purchase details.', 'badlands-bra'));
 			update_post_meta((int) $id, '_bb_event_requirements', __("Apply → invitation → $97 admission. Choose Harrisburg NC area or Salem/Lynnfield MA. Exact venue withheld until after purchase for recruiting.", 'badlands-bra'));
 			update_post_meta((int) $id, '_bb_event_description', __('Intimate by design. Low volume, high intention. William reviews every request.', 'badlands-bra'));
+			update_post_meta((int) $id, '_bb_event_thank_you_note', __('Admission is secured. Exact address arrives by email for recruiting privacy.', 'badlands-bra'));
+			update_post_meta(
+				(int) $id,
+				'_bb_event_next_steps',
+				implode(
+					"\n",
+					[
+						__('Download your e-ticket and keep the door code handy for check-in.', 'badlands-bra'),
+						__('Watch your email for the exact location — it is sent only after purchase.', 'badlands-bra'),
+						__('Confirm dress code on the event page before you leave.', 'badlands-bra'),
+						__('Re-read the house guide: consent, honesty, and phones away on the floor.', 'badlands-bra'),
+						__('Optional afterward: open 12-month membership if you want year-round access.', 'badlands-bra'),
+					]
+				)
+			);
 			update_option('badlands_bra_bras_draws_event_id', (int) $id);
 		}
 	}
@@ -203,6 +220,49 @@ function badlands_bra_maybe_backfill_event_starts_at(): void {
 	update_option('badlands_bra_event_starts_at_v1', 1);
 }
 
+/**
+ * Backfill Bras & Draws thank-you copy on already-seeded installs.
+ */
+function badlands_bra_maybe_backfill_bras_draws_thank_you(): void {
+	if (get_option('badlands_bra_bras_draws_thank_you_v1')) {
+		return;
+	}
+
+	$posts = get_posts([
+		'post_type'      => 'bb_event',
+		'post_status'    => ['publish', 'draft'],
+		'name'           => 'bras-and-draws',
+		'posts_per_page' => 1,
+		'fields'         => 'ids',
+	]);
+
+	if ($posts) {
+		$id = (int) $posts[0];
+		if (trim((string) get_post_meta($id, '_bb_event_thank_you_note', true)) === '') {
+			update_post_meta($id, '_bb_event_thank_you_note', __('Admission is secured. Exact address arrives by email for recruiting privacy.', 'badlands-bra'));
+		}
+		if (trim((string) get_post_meta($id, '_bb_event_next_steps', true)) === '') {
+			update_post_meta(
+				$id,
+				'_bb_event_next_steps',
+				implode(
+					"\n",
+					[
+						__('Download your e-ticket and keep the door code handy for check-in.', 'badlands-bra'),
+						__('Watch your email for the exact location — it is sent only after purchase.', 'badlands-bra'),
+						__('Confirm dress code on the event page before you leave.', 'badlands-bra'),
+						__('Re-read the house guide: consent, honesty, and phones away on the floor.', 'badlands-bra'),
+						__('Optional afterward: open 12-month membership if you want year-round access.', 'badlands-bra'),
+					]
+				)
+			);
+		}
+	}
+
+	update_option('badlands_bra_bras_draws_thank_you_v1', 1);
+}
+add_action('init', 'badlands_bra_maybe_backfill_bras_draws_thank_you', 21);
+
 function badlands_bra_event_meta_boxes(): void {
 	add_meta_box(
 		'bb_event_immersive',
@@ -220,7 +280,7 @@ function badlands_bra_render_event_meta_box(WP_Post $post): void {
 
 	foreach (badlands_bra_event_meta_fields() as $key => $label) {
 		$value = (string) get_post_meta($post->ID, $key, true);
-		$is_long = in_array($key, ['_bb_event_who_for', '_bb_event_who_not', '_bb_event_dress_code', '_bb_event_requirements', '_bb_event_description'], true);
+		$is_long = in_array($key, ['_bb_event_who_for', '_bb_event_who_not', '_bb_event_dress_code', '_bb_event_requirements', '_bb_event_description', '_bb_event_thank_you_note', '_bb_event_next_steps'], true);
 		echo '<p><label for="' . esc_attr($key) . '"><strong>' . esc_html($label) . '</strong></label><br>';
 		if ($is_long) {
 			printf(
@@ -254,7 +314,7 @@ function badlands_bra_render_event_meta_box(WP_Post $post): void {
 		echo '</p>';
 	}
 
-	echo '<p class="description">' . esc_html__('Leave fields blank until you name the night. Members-only events require approved membership before confirm-attendance / e-ticket.', 'badlands-bra') . '</p>';
+	echo '<p class="description">' . esc_html__('Leave fields blank until you name the night. Members-only events require approved membership before confirm-attendance / e-ticket. After confirm or $97 payment, guests land on /thank-you/ for ticket download + next steps.', 'badlands-bra') . '</p>';
 }
 
 function badlands_bra_save_event_meta(int $post_id): void {
@@ -371,7 +431,31 @@ function badlands_bra_get_user_eticket_for_event(int $user_id, int $event_id): ?
 }
 
 /**
- * Handle confirm-attendance + download e-ticket actions on single event.
+ * @return list<WP_Post>
+ */
+function badlands_bra_get_user_etickets(int $user_id): array {
+	if ($user_id <= 0) {
+		return [];
+	}
+
+	return get_posts([
+		'post_type'      => 'bb_eticket',
+		'post_status'    => 'publish',
+		'posts_per_page' => 40,
+		'meta_key'       => '_bb_issued_at',
+		'orderby'        => 'meta_value_num',
+		'order'          => 'DESC',
+		'meta_query'     => [
+			[
+				'key'   => '_bb_user_id',
+				'value' => $user_id,
+			],
+		],
+	]);
+}
+
+/**
+ * Handle confirm-attendance + download e-ticket actions on single event / thank-you.
  */
 function badlands_bra_handle_event_attendance_actions(): void {
 	if ($_SERVER['REQUEST_METHOD'] !== 'POST' || empty($_POST['bb_event_action'])) {
@@ -404,6 +488,9 @@ function badlands_bra_handle_event_attendance_actions(): void {
 	}
 
 	$ticket = badlands_bra_get_user_eticket_for_event($user_id, $event_id);
+	$thank_you_url = function_exists('badlands_bra_event_thank_you_url')
+		? badlands_bra_event_thank_you_url($event_id)
+		: (string) get_permalink($event_id);
 
 	if ($action === 'confirm_attendance') {
 		if (!$ticket) {
@@ -415,13 +502,14 @@ function badlands_bra_handle_event_attendance_actions(): void {
 			update_post_meta($ticket->ID, '_bb_confirmed_at', time());
 			do_action('badlands_bra_attendance_confirmed', $ticket->ID, $user_id, $event_id);
 		}
-		wp_safe_redirect(add_query_arg('bb_confirmed', '1', get_permalink($event_id)));
+		wp_safe_redirect(add_query_arg('bb_confirmed', '1', $thank_you_url));
 		exit;
 	}
 
 	if ($action === 'download_eticket') {
 		if (!$ticket) {
-			wp_safe_redirect(add_query_arg('bb_ticket_missing', '1', get_permalink($event_id)));
+			$fallback = badlands_bra_is_event_thank_you() ? $thank_you_url : (string) get_permalink($event_id);
+			wp_safe_redirect(add_query_arg('bb_ticket_missing', '1', $fallback));
 			exit;
 		}
 		badlands_bra_stream_eticket_text((int) $ticket->ID);

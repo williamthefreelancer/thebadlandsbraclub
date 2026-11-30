@@ -220,7 +220,18 @@ function badlands_bra_fulfill_event_admission_order(int $order_id): void {
 			update_user_meta($user_id, 'bb_last_event_order_id', $order_id);
 			if ($event_id > 0) {
 				update_user_meta($user_id, 'bb_last_event_id', $event_id);
-				badlands_bra_issue_eticket($user_id, $event_id, $order_id);
+				$ticket = badlands_bra_get_user_eticket_for_event($user_id, $event_id);
+				if (!$ticket) {
+					$ticket_id = badlands_bra_issue_eticket($user_id, $event_id, $order_id);
+					$ticket    = $ticket_id > 0 ? get_post($ticket_id) : null;
+				} else {
+					update_post_meta($ticket->ID, '_bb_order_id', $order_id);
+				}
+				if ($ticket) {
+					update_post_meta($ticket->ID, '_bb_attendance', 'confirmed');
+					update_post_meta($ticket->ID, '_bb_confirmed_at', time());
+					update_post_meta($ticket->ID, '_bb_status', 'issued');
+				}
 			}
 		}
 

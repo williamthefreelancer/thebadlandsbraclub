@@ -20,10 +20,9 @@ while (have_posts()) :
 	$hero         = get_the_post_thumbnail_url($event_id, 'full') ?: badlands_bra_asset('images/home-hero.jpg');
 	$logo         = badlands_bra_asset('icons/female-body-icon.svg');
 	$user_id      = get_current_user_id();
-	$approved     = $user_id ? badlands_bra_is_member_approved($user_id) : false;
 	$ticket       = $user_id ? badlands_bra_get_user_eticket_for_event($user_id, $event_id) : null;
 	$members_only = $audience === 'members';
-	$can_act      = $user_id > 0 && (!$members_only || $approved);
+	$thank_you_url = badlands_bra_event_thank_you_url($event_id);
 	$starts_iso    = badlands_bra_event_starts_at_iso($event_id);
 	$show_count    = $starts_iso !== '';
 	$count_live    = badlands_bra_event_has_countdown($event_id);
@@ -111,8 +110,8 @@ while (have_posts()) :
 								<?php esc_html_e('Sign in', 'badlands-bra'); ?>
 							</a>
 						<?php else : ?>
-							<a class="home-btn home-btn--ghost" href="#bb-attendance">
-								<?php esc_html_e('Confirm attendance', 'badlands-bra'); ?>
+							<a class="home-btn home-btn--ghost" href="<?php echo esc_url($thank_you_url); ?>">
+								<?php esc_html_e('Ticket & next steps', 'badlands-bra'); ?>
 							</a>
 						<?php endif; ?>
 					<?php elseif (!$user_id) : ?>
@@ -120,8 +119,8 @@ while (have_posts()) :
 							<?php esc_html_e('Sign in', 'badlands-bra'); ?>
 						</a>
 					<?php else : ?>
-						<a class="home-btn home-btn--primary" href="#bb-attendance">
-							<?php esc_html_e('Confirm attendance', 'badlands-bra'); ?>
+						<a class="home-btn home-btn--primary" href="<?php echo esc_url($thank_you_url); ?>">
+							<?php esc_html_e('Ticket & next steps', 'badlands-bra'); ?>
 						</a>
 					<?php endif; ?>
 				</div>
@@ -150,10 +149,13 @@ while (have_posts()) :
 		</div>
 
 		<div class="home-section__inner bb-event-body">
-			<?php if (!empty($_GET['bb_confirmed'])) : ?>
+			<?php if ($ticket && get_post_meta($ticket->ID, '_bb_attendance', true) === 'confirmed') : ?>
 				<div class="bb-dash-banner" role="status">
-					<strong><?php esc_html_e('Attendance confirmed', 'badlands-bra'); ?></strong>
-					<span><?php esc_html_e('Download your e-ticket below and bring the code to the door.', 'badlands-bra'); ?></span>
+					<strong><?php esc_html_e('You’re confirmed', 'badlands-bra'); ?></strong>
+					<span><?php esc_html_e('Download your e-ticket and review next steps on your thank-you page.', 'badlands-bra'); ?></span>
+					<a class="home-btn home-btn--ghost" href="<?php echo esc_url($thank_you_url); ?>">
+						<?php esc_html_e('Open thank-you page', 'badlands-bra'); ?>
+					</a>
 				</div>
 			<?php endif; ?>
 
@@ -204,59 +206,6 @@ while (have_posts()) :
 						<p class="bb-dash-muted"><?php esc_html_e('Immersive requirements TBD — consent, honesty, and room standards always apply.', 'badlands-bra'); ?></p>
 					<?php endif; ?>
 				</div>
-			</section>
-
-			<section class="bb-dash-panel bb-event-rsvp home-reveal" id="bb-attendance">
-				<h2><?php esc_html_e('Confirm attendance & e-ticket', 'badlands-bra'); ?></h2>
-
-				<?php if (!$user_id) : ?>
-					<p><?php esc_html_e('Sign in to confirm attendance or download your e-ticket.', 'badlands-bra'); ?></p>
-					<a class="home-btn home-btn--primary" href="<?php echo esc_url($signin_url); ?>"><?php esc_html_e('Sign in', 'badlands-bra'); ?></a>
-					<?php if (!$members_only) : ?>
-						<p class="bb-dash-muted" style="margin-top:1rem;">
-							<?php esc_html_e('No account yet? Apply for an invitation first — acceptance unlocks the $97 single-night path.', 'badlands-bra'); ?>
-						</p>
-						<a class="home-btn home-btn--ghost" href="<?php echo esc_url($apply_url); ?>">
-							<?php
-							printf(
-								/* translators: %s: event title */
-								esc_html__('Apply for %s', 'badlands-bra'),
-								esc_html(get_the_title())
-							);
-							?>
-						</a>
-					<?php endif; ?>
-				<?php elseif ($members_only && !$approved) : ?>
-					<p><?php esc_html_e('This is a members-only immersive night. Access opens after William A. Johnson manually approves your membership.', 'badlands-bra'); ?></p>
-					<a class="home-btn home-btn--ghost" href="<?php echo esc_url(badlands_bra_my_account_url('membership')); ?>"><?php esc_html_e('Check membership status', 'badlands-bra'); ?></a>
-				<?php else : ?>
-					<?php if ($ticket && get_post_meta($ticket->ID, '_bb_attendance', true) === 'confirmed') : ?>
-						<p><?php esc_html_e('You are confirmed for this night.', 'badlands-bra'); ?></p>
-					<?php else : ?>
-						<p><?php esc_html_e('Confirm you are coming, then download your e-ticket.', 'badlands-bra'); ?></p>
-					<?php endif; ?>
-
-					<form method="post" class="bb-dash-next__actions">
-						<?php wp_nonce_field('bb_event_action_' . $event_id, 'bb_event_action_nonce'); ?>
-						<?php if ($can_act) : ?>
-							<button class="home-btn home-btn--primary" type="submit" name="bb_event_action" value="confirm_attendance">
-								<?php esc_html_e('Confirm attendance', 'badlands-bra'); ?>
-							</button>
-							<button class="home-btn home-btn--ghost" type="submit" name="bb_event_action" value="download_eticket">
-								<?php esc_html_e('Download e-ticket', 'badlands-bra'); ?>
-							</button>
-						<?php endif; ?>
-					</form>
-
-					<?php if (!$members_only) : ?>
-						<p class="bb-dash-muted" style="margin-top:1rem;">
-							<?php esc_html_e('First invitation nights: accept via Invitations and pay $97 single-event admission. Membership is optional afterward.', 'badlands-bra'); ?>
-						</p>
-						<a class="home-btn home-btn--ghost" href="<?php echo esc_url(badlands_bra_my_account_url('invitations')); ?>">
-							<?php esc_html_e('Open invitations', 'badlands-bra'); ?>
-						</a>
-					<?php endif; ?>
-				<?php endif; ?>
 			</section>
 		</div>
 	</div>

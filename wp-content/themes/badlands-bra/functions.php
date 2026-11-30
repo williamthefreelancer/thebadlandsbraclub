@@ -9,7 +9,7 @@ if (!defined('ABSPATH')) {
 	exit;
 }
 
-define('BADLANDS_BRA_VERSION', '1.5.0');
+define('BADLANDS_BRA_VERSION', '1.6.0');
 
 require_once get_template_directory() . '/inc/membership.php';
 require_once get_template_directory() . '/inc/events.php';
@@ -17,6 +17,7 @@ require_once get_template_directory() . '/inc/subscriptions.php';
 require_once get_template_directory() . '/inc/woocommerce-account.php';
 require_once get_template_directory() . '/inc/funnel.php';
 require_once get_template_directory() . '/inc/event-cpt.php';
+require_once get_template_directory() . '/inc/event-thank-you.php';
 
 /**
  * Featured apply-now event.

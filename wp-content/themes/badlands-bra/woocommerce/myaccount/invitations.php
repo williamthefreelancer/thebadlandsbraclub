@@ -62,6 +62,9 @@ $invites = badlands_bra_get_user_invitations($user_id);
 						<?php elseif ($status === 'accepted_paid') : ?>
 							<span class="bb-dash-chip"><?php esc_html_e('Paid', 'badlands-bra'); ?></span>
 							<?php if ($event_id) : ?>
+								<a class="home-btn home-btn--primary" href="<?php echo esc_url(badlands_bra_event_thank_you_url($event_id)); ?>">
+									<?php esc_html_e('Ticket & next steps', 'badlands-bra'); ?>
+								</a>
 								<a class="home-btn home-btn--ghost" href="<?php echo esc_url(get_permalink($event_id)); ?>">
 									<?php esc_html_e('Event page', 'badlands-bra'); ?>
 								</a>
